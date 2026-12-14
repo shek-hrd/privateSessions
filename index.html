@@ -5,7 +5,7 @@
 <style>
 :root { color-scheme: dark; --bg: #171b19; --panel: #202622; --line: #3b453e; --ink: #edece1; --muted: #a3afa3; --accent: #d5e7a1; --error: #ffc1ab; font-family: "Avenir Next", "Segoe UI", sans-serif; }
 * { box-sizing: border-box; }
-idden] { display: none !important; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); }
 button, input, textarea, select { font: inherit; }
 button, .file-button { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 10px 14px; cursor: pointer; transition: background .15s, transform .15s; }
@@ -132,7 +132,7 @@ body.dropping #drop-hint { display: flex; }
 <div class="masthead"><div class="brand"><span>◫</span>Stillroom</div><div class="private">Local vault · stays in this browser</div></div>
 <div id="busy" role="status">Opening your vault…</div>
 <div id="home" hidden>
-  <div class="intro"><span class="eyebrow">Local build · no server required</span><h1>Keep your tabs.<br><em>Find your place.</em></h1><p>Everything is stored in this browser. Links, titles, and captured previews never leave the device, and the whole vault can be exported as an encrypted file. Tile previews stay on your device unless you ask one tile to fetch a snapshot — that single request goes to WordPress's public screenshot service.</p></div>
+  <div class="intro"><span class="eyebrow">Local build · no server required</span><h1>Keep your tabs.<br><em>Find your place.</em></h1><p>Everything is stored in this browser. Links, titles, and captured previews never leave the device, and the whole vault can be exported as an encrypted file. Tile previews stay off your device until you ask one tile to fetch a snapshot — that request goes to a public screenshot service, and the returned image is then sealed into your encrypted vault.</p></div>
   <div class="home-actions"><button id="create" class="primary">Create a local vault</button><button id="restore">Restore encrypted backup</button></div>
   <div id="home-status" role="status" class="home-note">Drop a <code>.json</code> backup anywhere on this page to restore it.</div>
   <p class="home-note">A local vault belongs to this browser profile. Clearing site data removes it, so keep a backup. Restoring a backup always creates a fresh vault.</p>
@@ -150,7 +150,7 @@ body.dropping #drop-hint { display: flex; }
 <div id="tabstrip" class="tabstrip" role="tablist" aria-label="Saved tabs" hidden></div>
 <div class="section-title"><span class="eyebrow">Saved tabs</span><small>Drag a tile corner to resize</small></div>
 <div id="tiles"></div>
-<p class="help">This build runs entirely in your browser, so nothing is captured remotely by default: tiles show a stored preview if the vault has one, otherwise a placeholder. Fetch preview requests a still snapshot from WordPress's public mShots service (the site address is shared with that service, nothing else is). Live view loads the original site in an iframe, and many sites block that — Open always works. Your browser and the source site may still require a tap.</p>
+<p class="help">This build runs entirely in your browser, so nothing is captured remotely by default: tiles show a stored preview if the vault has one, otherwise a placeholder. Fetch preview requests a still snapshot from a public screenshot service (WordPress mShots, with thum.io as fallback — the site address is shared with that service, nothing else is) and seals the image into the encrypted vault, so it survives reload, backup, and restore. Live view loads the original site in an iframe, and many sites block that — Open always works. Your browser and the source site may still require a tap.</p>
 <details><summary>Private history <span id="history-count"></span></summary><div class="history-tools"><button id="clr">Clear history</button></div><ul id="hist"></ul><p class="help">Only links opened through this vault appear here.</p></details>
 </main></div>
 <input id="restore-file" type="file" accept="application/json,.json">
@@ -161,7 +161,8 @@ body.dropping #drop-hint { display: flex; }
 export const blank = () => ({ v: 1, prefs: { live: false, autoplay: false, tabs: false }, a: 0, s: [{ i: 'initial', n: 'Session 1', t: [] }], h: [] });
 const web = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } };
 export const parseUrls = text => [...new Set(String(text).split(/\s+/).map(web).filter(Boolean))];
-export const mshots = u => 'https://s.wordpress.com/mshots/v1/' + encodeURIComponent(u) + '?w=800&h=500';
+export const mshots = u => 'https://s0.wp.com/mshots/v1/' + encodeURIComponent(u) + '?w=800&h=500';
+export const thumio = u => 'https://image.thum.io/get/width/800/crop/500/noanimate/' + u;
 const arr = x => (Array.isArray(x) ? x : []);
 export const clean = st => {
   const s = arr(st?.s).slice(0, 100).map(x => ({ ...(typeof x?.i === 'string' && /^[\w-]{1,16}$/.test(x.i) && { i: x.i }), n: String(x?.n ?? 'Session').slice(0, 80), t: arr(x?.t).map(t => ({ ...(typeof t?.i === 'string' && /^[\w-]{1,16}$/.test(t.i) && { i: t.i }), u: web(t?.u), t: String(t?.t ?? '').slice(0, 200), w: Math.min(1600, Math.max(245, Number(t?.w) || 330)), h: Math.min(1200, Math.max(270, Number(t?.h) || 350)), fp: t?.fp === 1 || (Number(t?.fp) > 1 && Number(t?.fp) <= 4102444800000) ? Math.trunc(Number(t?.fp)) : 0 })).filter(t => t.u) }));
@@ -202,6 +203,14 @@ export async function openTab(blob, sk) {
   const raw = dec(blob), k = await crypto.subtle.importKey('raw', dec(sk), 'AES-GCM', false, ['decrypt']);
   const z = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, k, raw.slice(12)));
   return JSON.parse(new TextDecoder().decode(await pipe(z, new DecompressionStream('deflate-raw'))));
+}
+export async function sealTab(obj, sk) {
+  const k = await crypto.subtle.importKey('raw', dec(sk), 'AES-GCM', false, ['encrypt']);
+  const z = await pipe(new TextEncoder().encode(JSON.stringify(obj)), new CompressionStream('deflate-raw'));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, z));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+  return enc(out);
 }
 /*END*/
 
@@ -389,11 +398,42 @@ async function app(id, k, target) {
     if (!r.ok) throw new Error('Preview unavailable.');
     const data = await r.json(); pv[t.i] = await openTab(data.blob, K.sk); sealed[t.i] = data.blob;
   };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const blobToShot = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(b); });
+  const providers = u => [mshots(u), thumio(u)];
+  const capturing = new Map();
   const refreshRemote = async t => {
-    const url = mshots(t.u);
-    try { await fetch(url, { cache: 'reload', mode: 'no-cors' }); } catch {}
     const v = nodes.get(t.i)?.querySelector('.tile-view');
-    if (v?.dataset.mode === 'remote') { v.src = url; }
+    if (v?.dataset.mode !== 'remote') return;
+    const n = Number(v.dataset.rc || 0) + 1; v.dataset.rc = String(n);
+    try { await fetch(mshots(t.u), { cache: 'reload' }); } catch {}
+    if (v?.dataset.mode === 'remote') v.src = mshots(t.u) + '&r=' + n;
+  };
+  const captureSeal = async (t, quiet = false) => {
+    for (let round = 0; round < providers(t.u).length; round++) {
+      const url = providers(t.u)[round];
+      try { await fetch(url, { cache: 'reload' }); } catch {}
+      for (const ms of (round === 0 ? [3000, 7000, 12000, 18000, 25000] : [6000, 12000, 20000])) {
+        await sleep(ms);
+        try {
+          const r = await fetch(url, { cache: 'no-store' });
+          if (!r.ok) continue;
+          const b = await r.blob();
+          if (!/^image\/(jpeg|png)$/.test(b.type) || b.size < 2000) continue;
+          const shot = await blobToShot(b);
+          const blob = await sealTab({ shot, at: Date.now() }, K.sk);
+          await api('/t/' + t.i, { method: 'PUT', body: JSON.stringify({ blob }) });
+          sealed[t.i] = blob; pv[t.i] = { shot, at: Date.now() };
+          fetchFail.delete(t.i);
+          render();
+          if (!quiet) tell('Preview captured and sealed into this vault.');
+          return true;
+        } catch {}
+      }
+      if (round === 0 && !quiet) tell('The first preview service is still rendering — trying a fallback service…');
+    }
+    if (!quiet) tell('No snapshot yet — try Refresh preview later, or use Live view or Open.', true);
+    return false;
   };
   const tile = t => {
     const p = pv[t.i], d = nodes.get(t.i) || el('article'), dims = sizes[t.i] || t;
@@ -416,7 +456,7 @@ async function app(id, k, target) {
       else if (mode === 'remote') {
         next.alt = 'Fetched preview of ' + label(t);
         next.referrerPolicy = 'no-referrer'; next.loading = 'lazy';
-        next.onerror = () => { fetchFail.set(t.i, true); render(); };
+        next.onerror = () => { fetchFail.set(t.i, true); render(); if (!capturing.get(t.i)) { capturing.set(t.i, 1); captureSeal(t).finally(() => capturing.delete(t.i)); } };
         next.onload = () => { fetchFail.delete(t.i); };
         next.dataset.rs = '1'; next.src = mshots(t.u);
       }
@@ -436,8 +476,10 @@ async function app(id, k, target) {
       el('button', t.fp ? 'Refresh preview' : 'Fetch preview', () => {
         const first = !t.fp;
         change(() => { t.fp = 1; });
-        tell(first ? 'Fetching a preview snapshot via the WordPress mShots service — this shares the site address with that service.' : '');
-        if (first) for (const ms of [8000, 20000, 35000]) setTimeout(() => { const v = nodes.get(t.i)?.querySelector('.tile-view'); if (t.fp && !isLive(t) && v?.dataset.mode === 'remote') refreshRemote(t); }, ms);
+        if (capturing.get(t.i)) return;
+        capturing.set(t.i, 1);
+        tell(first ? 'Fetching a preview snapshot via a public screenshot service — the site address is shared with that service. The image will be sealed into this vault when it arrives.' : 'Refreshing the preview snapshot…');
+        captureSeal(t).finally(() => capturing.delete(t.i));
       }),
       el('button', 'Link', () => copyText(baseLink() + '~t' + t.i)),
       el('button', 'Resize', () => { change(() => { t.w = (t.w || 330) < 450 ? 650 : 330; t.h = t.w === 650 ? 500 : 350; sizes[t.i] = { w: t.w, h: t.h }; }); }),
@@ -557,6 +599,9 @@ async function app(id, k, target) {
   (async () => {
     for (const t of st.s.flatMap(s => s.t)) { try { await loadPreview(t); } catch { errors[t.i] = 'Preview could not be loaded.'; } }
     render();
+    for (const t of st.s.flatMap(s => s.t)) {
+      if (t.fp > 0 && !pv[t.i] && !capturing.get(t.i)) { capturing.set(t.i, 1); captureSeal(t, true).finally(() => capturing.delete(t.i)); }
+    }
   })();
 }
 {
