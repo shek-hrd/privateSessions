@@ -576,7 +576,7 @@ async function app(id, k, target, reask = false) {
         return;
       } catch {}
     }
-    tell('The site blocked direct download and the relays failed, so the video is opening in a new tab instead — right-click it (or long-press on mobile) choose “Save video as…”.', true);
+    tell('The site blocked direct download and the relays failed, so the video is opening in a new tab instead — right-click it (or long-press on mobile) and choose “Save video as…”.', true);
     window.open(t.u, '_blank', 'noopener');
   };
   const tile = t => {
