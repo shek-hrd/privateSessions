@@ -550,5 +550,29 @@ async function app(id, k, target) {
   }
 }
 
+// --- Advanced debug console ---
+(function(){
+  const panel = document.createElement('div');
+  panel.id = 'dbg-console';
+  panel.style.cssText = 'position:fixed;bottom:8px;right:8px;width:360px;max-height:40vh;overflow:auto;background:#0d130f;color:#d5e7a1;border:1px solid #3b453e;border-radius:8px;padding:8px;font:12px monospace;z-index:9999;display:none;';
+  const hdr = document.createElement('div');
+  hdr.textContent = 'Debug console (Ctrl+Shift+D to toggle)';
+  hdr.style.cssText = 'font-weight:bold;margin-bottom:6px;';
+  panel.appendChild(hdr);
+  const logBox = document.createElement('pre');
+  logBox.style.cssText = 'margin:0;white-space:pre-wrap;word-break:break-word;';
+  panel.appendChild(logBox);
+  document.body.appendChild(panel);
+  const log = (level, args) => {
+    const line = '['+level+'] '+Array.from(args).map(a=>{try{return typeof a==='object'?JSON.stringify(a):String(a);}catch{return String(a);}}).join(' ');
+    logBox.textContent += line+'\n';
+    logBox.scrollTop = logBox.scrollHeight;
+  };
+  ['log','warn','error','info'].forEach(l=>{ const o=console[l].bind(console); console[l]=(...a)=>{o(...a); log(l,a);};});
+  window.addEventListener('error', e=>log('error', [e.message, e.filename+':'+e.lineno]));
+  window.addEventListener('unhandledrejection', e=>log('error', ['Unhandled rejection', e.reason]));
+  const toggle = ()=>{ panel.style.display = panel.style.display==='none'?'block':'none'; if(panel.style.display==='block'){ log('info',['localStorage keys:', Object.keys(localStorage).length, 'bytes~', JSON.stringify(localStorage).length]); } };
+  document.addEventListener('keydown', e=>{ if(e.ctrlKey && e.shiftKey && e.key.toLowerCase()==='d'){ e.preventDefault(); toggle(); } });
+})();
 </script>
 </body></html>
