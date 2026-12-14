@@ -568,9 +568,17 @@ async function app(id, k, target) {
     logBox.textContent += line+'\n';
     logBox.scrollTop = logBox.scrollHeight;
   };
-  ['log','warn','error','info'].forEach(l=>{ const o=console[l].bind(console); console[l]=(...a)=>{o(...a); log(l,a);};});
-  window.addEventListener('error', e=>log('error', [e.message, e.filename+':'+e.lineno]));
-  window.addEventListener('unhandledrejection', e=>log('error', ['Unhandled rejection', e.reason]));
+  const copyBtn = document.createElement('button');
+  copyBtn.textContent = 'Copy log';
+  copyBtn.style.cssText = 'margin-bottom:6px;padding:4px 8px;';
+  copyBtn.onclick = async () => {
+    try { await navigator.clipboard.writeText(logBox.textContent); copyBtn.textContent='Copied'; setTimeout(()=>copyBtn.textContent='Copy log',1200); } catch { log('warn',['Clipboard unavailable']); }
+  };
+  panel.insertBefore(copyBtn, logBox);
+  const show = ()=>{ panel.style.display='block'; };
+  ['log','warn','error','info'].forEach(l=>{ const o=console[l].bind(console); console[l]=(...a)=>{o(...a); log(l,a); if(l==='error') show();};});
+  window.addEventListener('error', e=>{log('error', [e.message, e.filename+':'+e.lineno]); show();});
+  window.addEventListener('unhandledrejection', e=>{log('error', ['Unhandled rejection', e.reason]); show();});
   const toggle = ()=>{ panel.style.display = panel.style.display==='none'?'block':'none'; if(panel.style.display==='block'){ log('info',['localStorage keys:', Object.keys(localStorage).length, 'bytes~', JSON.stringify(localStorage).length]); } };
   document.addEventListener('keydown', e=>{ if(e.ctrlKey && e.shiftKey && e.key.toLowerCase()==='d'){ e.preventDefault(); toggle(); } });
 })();
