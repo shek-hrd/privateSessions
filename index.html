@@ -134,7 +134,7 @@ body.dropping #drop-hint { display: flex; }
 <div class="masthead"><div class="brand"><span>◫</span>Stillroom</div><div class="private">Local vault · stays in this browser</div></div>
 <div id="busy" role="status">Opening your vault…</div>
 <div id="home" hidden>
-  <div class="intro"><span class="eyebrow">Local build · no server required</span><h1>Keep your tabs.<br><em>Find your place.</em></h1><p>Everything is stored in this browser. Links, titles, and captured previews never leave the device, and the whole vault can be exported as an encrypted file. Tile previews stay off your device until you ask one tile to fetch a snapshot — that request goes to a public screenshot service, and the returned image is then sealed into your encrypted vault.</p></div>
+  <div class="intro"><span class="eyebrow">Local build · no server required</span><h1>Keep your tabs.<br><em>Find your place.</em></h1><p>Everything is stored in this browser. Links, titles, and captured previews never leave the device, and the whole vault can be exported as an encrypted file. Tile previews load on their own: the site address goes to a public screenshot service once, and the returned still is sealed into your encrypted vault so it comes back after reload, backup, and restore. A switch inside the vault turns auto-fetch off if you prefer.</p></div>
   <div class="home-actions"><button id="create" class="primary">Create a local vault</button><button id="restore">Restore encrypted backup</button></div>
   <div id="home-status" role="status" class="home-note">Drop a <code>.json</code> backup anywhere on this page to restore it.</div>
   <p class="home-note">A local vault belongs to this browser profile. Clearing site data removes it, so keep a backup. Restoring a backup always creates a fresh vault.</p>
@@ -144,15 +144,15 @@ body.dropping #drop-hint { display: flex; }
 <div id="app" class="workspace" hidden>
 <aside><span class="sidebar-label">Your sessions</span><nav id="sessions" aria-label="Sessions"></nav><button id="new" class="sidebar-new">+ New session</button><div class="sidebar-footer">Local vault<br>Download regular backups<br><br><span id="short"></span></div></aside>
 <main>
-<div class="topline"><div><span class="eyebrow">Session library</span><h2 id="session-title"></h2><small id="sum"></small></div><div class="actions"><span id="stat" role="status" aria-live="polite">Saved</span><button id="retry">Retry save</button><button id="copy">Copy vault link</button><button id="backup">Back up</button></div></div>
+<div class="topline"><div><span class="eyebrow">Session library</span><h2 id="session-title"></h2><small id="sum"></small></div><div class="actions"><span id="stat" role="status" aria-live="polite">Saved</span><button id="retry">Retry save</button><button id="copy">Copy vault link</button><button id="copy-key">Copy key</button><button id="backup">Back up</button></div></div>
 <div id="message" class="notice" role="status" hidden></div>
 <div class="tools"><input id="search" type="search" aria-label="Search current session" placeholder="Find a title or site in this session…"><button id="ren">Rename session</button><button id="session-link">Copy session link</button><button id="links">Download links</button><button id="del">Delete session</button></div>
 <div class="composer"><label for="ta">ADD TO THIS SESSION</label><textarea id="ta" rows="2" placeholder="Paste links here, one per line…"></textarea><div class="actions"><small>Only web links are added. Duplicates stay out.</small><button id="add" class="primary">Add tabs</button></div></div>
-<div class="workspace-controls" aria-label="Workspace controls"><div class="segmented" aria-label="Layout"><button id="grid-mode" aria-pressed="true">Tiles</button><button id="tabs-mode" aria-pressed="false">Full-size tabs</button></div><label class="switch"><input type="checkbox" id="auto-live">Auto live view</label><label class="switch"><input type="checkbox" id="autoplay">Autoplay videos</label><small id="view-hint">Stills and placeholders stay light; Live view loads the real page. Autoplay starts direct video files muted — browsers block unmuted autoplay.</small></div>
+<div class="workspace-controls" aria-label="Workspace controls"><div class="segmented" aria-label="Layout"><button id="grid-mode" aria-pressed="true">Tiles</button><button id="tabs-mode" aria-pressed="false">Full-size tabs</button></div><label class="switch"><input type="checkbox" id="auto-fetch">Auto-fetch previews</label><label class="switch"><input type="checkbox" id="auto-live">Auto live view</label><label class="switch"><input type="checkbox" id="autoplay">Autoplay videos</label><small id="view-hint">Auto-fetch seals a still for every tab without one; Live view loads the real page. Autoplay starts direct video files muted — browsers block unmuted autoplay.</small></div>
 <div id="tabstrip" class="tabstrip" role="tablist" aria-label="Saved tabs" hidden></div>
 <div class="section-title"><span class="eyebrow">Saved tabs</span><small>Drag a tile corner to resize</small></div>
 <div id="tiles"></div>
-<p class="help">This build runs entirely in your browser, so nothing is captured remotely by default: tiles show a stored preview if the vault has one, otherwise a placeholder. Fetch preview requests a still snapshot from a public screenshot service (WordPress mShots, with thum.io as fallback — the site address is shared with that service, nothing else is) and seals the image into the encrypted vault, so it survives reload, backup, and restore. Screenshot services visit sites as fresh guests, so a cookie, age, or consent popup that the site shows to new visitors will appear in that still. To seal a preview without the popup, use Capture screen: the site opens in a real tab, you dismiss the popup there the way you always do, then pick that tab in your browser's share dialog and the clean frame is sealed. Upload preview seals a screenshot you took yourself instead. Live view loads the original site in an iframe, and many sites block that — Open always works. Your browser and the source site may still require a tap.</p>
+<p class="help">This build runs entirely in your browser, so nothing is captured remotely except the previews you ask for. Auto-fetch previews (on by default) seals a still snapshot for every tab that has none yet — from a public screenshot service (WordPress mShots, with thum.io as fallback; the site address is shared with that service, nothing else is) — and the image is sealed into the encrypted vault, so it survives reload, backup, and restore. Turn the switch off to go back to per-tile fetching with the Fetch preview button. Screenshot services visit sites as fresh guests, so a cookie, age, or consent popup that the site shows to new visitors will appear in that still. To seal a preview without the popup, use Capture screen: the site opens in a real tab, you dismiss the popup there the way you always do, then pick that tab in your browser's share dialog and the clean frame is sealed. Upload preview seals a screenshot you took yourself instead. Live view loads the original site in an iframe, and many sites block that — Open always works. Your browser and the source site may still require a tap.</p>
 <details><summary>Private history <span id="history-count"></span></summary><div class="history-tools"><button id="clr">Clear history</button></div><ul id="hist"></ul><p class="help">Only links opened through this vault appear here.</p></details>
 </main></div>
 <input id="restore-file" type="file" accept="application/json,.json">
@@ -161,7 +161,7 @@ body.dropping #drop-hint { display: flex; }
 <dialog id="input-dialog"><form method="dialog"><h2 id="dialog-title"></h2><p id="dialog-description" class="muted"></p><input id="dialog-input" autocomplete="off"><div class="actions"><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="primary">Continue</button></div></form></dialog>
 <script type="module">
 /*CODEC*/
-export const blank = () => ({ v: 1, prefs: { live: false, autoplay: false, tabs: false }, a: 0, s: [{ i: 'initial', n: 'Session 1', t: [] }], h: [] });
+export const blank = () => ({ v: 1, prefs: { live: false, autoplay: false, tabs: false, fetch: true }, a: 0, s: [{ i: 'initial', n: 'Session 1', t: [] }], h: [] });
 const web = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } };
 export const parseUrls = text => [...new Set(String(text).split(/\s+/).map(web).filter(Boolean))];
 export const mshots = u => 'https://s0.wp.com/mshots/v1/' + encodeURIComponent(u) + '?w=800&h=500';
@@ -171,7 +171,7 @@ export const clean = st => {
   const s = arr(st?.s).slice(0, 100).map(x => ({ ...(typeof x?.i === 'string' && /^[\w-]{1,16}$/.test(x.i) && { i: x.i }), n: String(x?.n ?? 'Session').slice(0, 80), t: arr(x?.t).map(t => ({ ...(typeof t?.i === 'string' && /^[\w-]{1,16}$/.test(t.i) && { i: t.i }), u: web(t?.u), t: String(t?.t ?? '').slice(0, 200), w: Math.min(1600, Math.max(245, Number(t?.w) || 330)), h: Math.min(1200, Math.max(270, Number(t?.h) || 350)), fp: t?.fp === 1 || (Number(t?.fp) > 1 && Number(t?.fp) <= 4102444800000) ? Math.trunc(Number(t?.fp)) : 0 })).filter(t => t.u) }));
   if (!s.length) s.push({ i: 'initial', n: 'Session 1', t: [] });
   const h = arr(st?.h).slice(0, 200).map(x => ({ u: web(x?.u), t: String(x?.t ?? '').slice(0, 200), at: Number(x?.at) || 0 })).filter(x => x.u);
-  return { v: 1, prefs: { live: st?.prefs?.live === true, autoplay: st?.prefs?.autoplay === true, tabs: st?.prefs?.tabs === true }, a: Math.min(Math.max(Math.trunc(Number(st?.a)) || 0, 0), s.length - 1), s, h };
+  return { v: 1, prefs: { live: st?.prefs?.live === true, autoplay: st?.prefs?.autoplay === true, tabs: st?.prefs?.tabs === true, fetch: st?.prefs?.fetch !== false }, a: Math.min(Math.max(Math.trunc(Number(st?.a)) || 0, 0), s.length - 1), s, h };
 };
 const enc = b => { let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const dec = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -329,7 +329,7 @@ function homeList() {
     const row = el('div', ''); row.className = 'vault-row';
     const a = el('a', '');
     a.href = '?v=' + id;
-    a.append(el('span', 'vault ' + id), el('small', 'needs its key'));
+    a.append(el('span', 'vault ' + id), el('small', 'asks for its key'));
     row.append(a, el('button', 'Forget', () => forgetVault(id)));
     return row;
   }));
@@ -353,19 +353,29 @@ window.addEventListener('drop', e => {
   const file = e.dataTransfer.files?.[0];
   if (file) restoreFile(file);
 });
-async function app(id, k, target) {
+async function app(id, k, target, reask = false) {
   const K = await keys(k), api = localApi(id);
-  let st;
-  try {
-    const r = await api('');
-    if (!r.ok) throw new Error(r.status === 404 ? 'This vault is not in this browser. Open it on the device that created it, or restore a backup.' : 'The vault is temporarily unavailable.');
-    st = await unpack((await r.json()).blob, K.vp);
-  } catch (e) {
+  const vaultError = msg => {
     $('busy').hidden = true; $('home').hidden = true;
     const box = el('div'); box.className = 'error-screen';
-    box.append(el('h1', 'Could not open this vault'), el('p', e.message));
+    box.append(el('h1', 'Could not open this vault'), el('p', msg));
     const back = el('a', 'Return to vault home'); back.href = '?'; box.append(back);
-    document.body.append(box); return;
+    document.body.append(box);
+  };
+  let st;
+  {
+    const r = await api('');
+    if (!r.ok) {
+      const msg = r.status === 404 ? 'This vault is not in this browser. Open it on the device that created it, or restore a backup.' : 'The vault is temporarily unavailable.';
+      if (reask) { const e = new Error(msg); e.fatal = true; throw e; }
+      vaultError(msg); return;
+    }
+    try { st = await unpack((await r.json()).blob, K.vp); }
+    catch {
+      if (reask) { const e = new Error('That key does not open this vault, or its saved data is damaged.'); e.wrongKey = true; throw e; }
+      vaultError('The key does not match this vault, or the saved data is damaged. Restore a backup to recover it.');
+      return;
+    }
   }
   const migrated = st.s.some(s => !s.i || s.t.some(t => !t.i));
   st.s.forEach(s => { s.i ||= rid(6); s.t.forEach(t => { t.i ||= rid(6); }); });
@@ -375,11 +385,12 @@ async function app(id, k, target) {
   if (focusedTab) { const i = st.s.findIndex(s => s.t.some(t => t.i === focusedTab)); if (i >= 0) st.a = i; }
   $('busy').hidden = true; $('home').hidden = true; $('app').hidden = false;
   const pv = {}, sealed = {}, errors = {}, sizes = {}, nodes = new Map(), modes = new Map(), fetchFail = new Map();
-  const prefs = st.prefs ||= { live: false, autoplay: false, tabs: false };
+  const prefs = st.prefs ||= { live: false, autoplay: false, tabs: false, fetch: true };
   if (focusedTab) prefs.tabs = true;
   let selected = focusedTab || (st.s[st.a].t[0]?.i || '');
   const isLive = t => modes.get(t.i) ?? prefs.live;
-  $('auto-live').checked = prefs.live; $('autoplay').checked = prefs.autoplay;
+  $('auto-fetch').checked = prefs.fetch !== false; $('auto-live').checked = prefs.live; $('autoplay').checked = prefs.autoplay;
+  $('auto-fetch').onchange = () => { const on = $('auto-fetch').checked; change(() => { prefs.fetch = on; }); if (on) autoFetchMissing(); };
   $('auto-live').onchange = () => { modes.clear(); change(() => { prefs.live = $('auto-live').checked; }); };
   $('autoplay').onchange = () => change(() => { prefs.autoplay = $('autoplay').checked; });
   $('grid-mode').onclick = () => change(() => { prefs.tabs = false; });
@@ -452,6 +463,16 @@ async function app(id, k, target) {
     }
     if (!quiet) tell('No snapshot yet — try Refresh preview later, or use Live view or Open.', true);
     return false;
+  };
+  const autoFetchMissing = () => {
+    if (prefs.fetch === false) return;
+    const need = st.s.flatMap(s => s.t).filter(t => !pv[t.i] && !sealed[t.i] && !capturing.get(t.i));
+    if (!need.length) return;
+    change(() => need.forEach(t => { t.fp ||= 1; }));
+    need.forEach((t, i) => {
+      capturing.set(t.i, 1);
+      (async () => { await sleep(i * 250); await captureSeal(t, true); })().catch(() => {}).finally(() => capturing.delete(t.i));
+    });
   };
   let uploadTarget = null;
   const captureArm = new Map();
@@ -555,7 +576,7 @@ async function app(id, k, target) {
         return;
       } catch {}
     }
-    tell('The site blocked direct download and the relays failed, so the video is opening in a new tab instead — right-click it (or long-press on mobile) and choose “Save video as…”.', true);
+    tell('The site blocked direct download and the relays failed, so the video is opening in a new tab instead — right-click it (or long-press on mobile) choose “Save video as…”.', true);
     window.open(t.u, '_blank', 'noopener');
   };
   const tile = t => {
@@ -684,12 +705,17 @@ async function app(id, k, target) {
   $('ren').onclick = async () => { const n = await askText('Rename session', cur().n); if (n?.trim()) change(() => { cur().n = n.trim().slice(0, 80); }); };
   $('del').onclick = async () => { const a = await askText('Delete this session?', '', 'Type DELETE to remove this session and its links.'); if (a === 'DELETE') change(() => { st.s.splice(st.a, 1); if (!st.s.length) st.s.push({ i: 'initial', n: 'Session 1', t: [] }); st.a = Math.min(st.a, st.s.length - 1); }); };
   $('copy').onclick = async () => { if (await flush()) await copyText(baseLink()); else tell('Save failed. Retry before sharing.', true); };
+  $('copy-key').onclick = async () => {
+    try { await navigator.clipboard.writeText(k); tell('Vault key copied. It unlocks this vault and its backups — saved sessions ask for it when opened.'); }
+    catch { await askText('Your vault key', k, 'Select the key and copy it by hand. Anyone who has it can open this vault.'); }
+  };
   $('session-link').onclick = async () => { if (await flush()) await copyText(baseLink() + '~s.' + cur().i); };
   $('add').onclick = () => {
     const parsed = parseUrls($('ta').value), urls = parsed.filter(u => !cur().t.some(t => t.u === u));
     if (!urls.length) return tell(parsed.length ? 'These links are already in this session.' : 'Paste valid http:// or https:// links first.', true);
     $('ta').value = ''; tell(urls.length + (urls.length === 1 ? ' tab added.' : ' tabs added.'));
     change(() => cur().t.push(...urls.map(u => ({ i: rid(6), u, t: '' }))));
+    autoFetchMissing();
   };
   $('links').onclick = () => {
     const body = cur().t.map((t, i) => (i + 1) + '. ' + (t.t ? t.t + ' — ' : '') + t.u).join('\n');
@@ -744,10 +770,23 @@ async function app(id, k, target) {
   (async () => {
     for (const t of st.s.flatMap(s => s.t)) { try { await loadPreview(t); } catch { errors[t.i] = 'Preview could not be loaded.'; } }
     render();
-    for (const t of st.s.flatMap(s => s.t)) {
-      if (t.fp > 0 && !pv[t.i] && !capturing.get(t.i)) { capturing.set(t.i, 1); captureSeal(t, true).finally(() => capturing.delete(t.i)); }
-    }
+    autoFetchMissing();
   })();
+}
+async function unlockVault(id, target = '') {
+  for (;;) {
+    const key = await askText('Open vault ' + id, '', 'Type the key this vault was saved with — the 22-character code after # in its link. A saved session stays locked until its key is entered.', true);
+    if (key === null) { $('home-status').textContent = 'Vault ' + id + ' stayed locked. Open it again to enter its key.'; return; }
+    const k = key.trim();
+    if (!/^[\w-]{22}$/.test(k)) { $('home-status').textContent = 'A vault key is 22 letters, numbers, dashes or underscores. Check the link the vault came from.'; continue; }
+    $('home').hidden = true; $('busy').hidden = false;
+    try { await app(id, k, target, true); return; }
+    catch (e) {
+      $('busy').hidden = true; $('home').hidden = false;
+      if (e?.fatal) { $('home-status').textContent = e.message; return; }
+      $('home-status').textContent = e?.wrongKey ? 'That key does not open vault ' + id + '. Check it and try again — the key is case-sensitive.' : (e?.message || 'Could not open this vault.');
+    }
+  }
 }
 {
   const q = new URLSearchParams(location.search);
@@ -756,8 +795,10 @@ async function app(id, k, target) {
   if (/^[\w-]{8}$/.test(id) && /^[\w-]{22}$/.test(key || '')) app(id, key, target);
   else {
     $('busy').hidden = true; $('home').hidden = false;
-    if (id && !/^[\w-]{22}$/.test(key || '')) $('home-status').textContent = 'This vault link is missing its key. Open the complete link, including everything after #.';
     homeList();
+    if (/^[\w-]{8}$/.test(id)) unlockVault(id, target);
+    else if (id) $('home-status').textContent = 'This vault link is incomplete. Opening a saved session below will ask for its key instead.';
+    else if (idList().length) $('home-status').textContent = 'Pick a saved session below — it asks for its key before opening. A .json backup can also be dropped anywhere on this page to restore it.';
   }
 }
 
