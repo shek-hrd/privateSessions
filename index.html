@@ -5,7 +5,7 @@
 <style>
 :root { color-scheme: dark; --bg: #171b19; --panel: #202622; --line: #3b453e; --ink: #edece1; --muted: #a3afa3; --accent: #d5e7a1; --error: #ffc1ab; font-family: "Avenir Next", "Segoe UI", sans-serif; }
 * { box-sizing: border-box; }
-[hidden] { display: none !important; }
+idden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); }
 button, input, textarea, select { font: inherit; }
 button, .file-button { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 10px 14px; cursor: pointer; transition: background .15s, transform .15s; }
@@ -132,7 +132,7 @@ body.dropping #drop-hint { display: flex; }
 <div class="masthead"><div class="brand"><span>◫</span>Stillroom</div><div class="private">Local vault · stays in this browser</div></div>
 <div id="busy" role="status">Opening your vault…</div>
 <div id="home" hidden>
-  <div class="intro"><span class="eyebrow">Local build · no server required</span><h1>Keep your tabs.<br><em>Find your place.</em></h1><p>Everything is stored in this browser. Links, titles, and captured previews never leave the device, and the whole vault can be exported as an encrypted file.</p></div>
+  <div class="intro"><span class="eyebrow">Local build · no server required</span><h1>Keep your tabs.<br><em>Find your place.</em></h1><p>Everything is stored in this browser. Links, titles, and captured previews never leave the device, and the whole vault can be exported as an encrypted file. Tile previews stay on your device unless you ask one tile to fetch a snapshot — that single request goes to WordPress's public screenshot service.</p></div>
   <div class="home-actions"><button id="create" class="primary">Create a local vault</button><button id="restore">Restore encrypted backup</button></div>
   <div id="home-status" role="status" class="home-note">Drop a <code>.json</code> backup anywhere on this page to restore it.</div>
   <p class="home-note">A local vault belongs to this browser profile. Clearing site data removes it, so keep a backup. Restoring a backup always creates a fresh vault.</p>
@@ -150,7 +150,7 @@ body.dropping #drop-hint { display: flex; }
 <div id="tabstrip" class="tabstrip" role="tablist" aria-label="Saved tabs" hidden></div>
 <div class="section-title"><span class="eyebrow">Saved tabs</span><small>Drag a tile corner to resize</small></div>
 <div id="tiles"></div>
-<p class="help">This build runs entirely in your browser, so nothing is captured remotely: tiles show a stored preview if the vault has one, otherwise a placeholder. Live view loads the original site in an iframe, and many sites block that — Open always works. Your browser and the source site may still require a tap.</p>
+<p class="help">This build runs entirely in your browser, so nothing is captured remotely by default: tiles show a stored preview if the vault has one, otherwise a placeholder. Fetch preview requests a still snapshot from WordPress's public mShots service (the site address is shared with that service, nothing else is). Live view loads the original site in an iframe, and many sites block that — Open always works. Your browser and the source site may still require a tap.</p>
 <details><summary>Private history <span id="history-count"></span></summary><div class="history-tools"><button id="clr">Clear history</button></div><ul id="hist"></ul><p class="help">Only links opened through this vault appear here.</p></details>
 </main></div>
 <input id="restore-file" type="file" accept="application/json,.json">
@@ -161,9 +161,10 @@ body.dropping #drop-hint { display: flex; }
 export const blank = () => ({ v: 1, prefs: { live: false, autoplay: false, tabs: false }, a: 0, s: [{ i: 'initial', n: 'Session 1', t: [] }], h: [] });
 const web = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } };
 export const parseUrls = text => [...new Set(String(text).split(/\s+/).map(web).filter(Boolean))];
+export const mshots = u => 'https://s.wordpress.com/mshots/v1/' + encodeURIComponent(u) + '?w=800&h=500';
 const arr = x => (Array.isArray(x) ? x : []);
 export const clean = st => {
-  const s = arr(st?.s).slice(0, 100).map(x => ({ ...(typeof x?.i === 'string' && /^[\w-]{1,16}$/.test(x.i) && { i: x.i }), n: String(x?.n ?? 'Session').slice(0, 80), t: arr(x?.t).map(t => ({ ...(typeof t?.i === 'string' && /^[\w-]{1,16}$/.test(t.i) && { i: t.i }), u: web(t?.u), t: String(t?.t ?? '').slice(0, 200), w: Math.min(1600, Math.max(245, Number(t?.w) || 330)), h: Math.min(1200, Math.max(270, Number(t?.h) || 350)) })).filter(t => t.u) }));
+  const s = arr(st?.s).slice(0, 100).map(x => ({ ...(typeof x?.i === 'string' && /^[\w-]{1,16}$/.test(x.i) && { i: x.i }), n: String(x?.n ?? 'Session').slice(0, 80), t: arr(x?.t).map(t => ({ ...(typeof t?.i === 'string' && /^[\w-]{1,16}$/.test(t.i) && { i: t.i }), u: web(t?.u), t: String(t?.t ?? '').slice(0, 200), w: Math.min(1600, Math.max(245, Number(t?.w) || 330)), h: Math.min(1200, Math.max(270, Number(t?.h) || 350)), fp: t?.fp === 1 || (Number(t?.fp) > 1 && Number(t?.fp) <= 4102444800000) ? Math.trunc(Number(t?.fp)) : 0 })).filter(t => t.u) }));
   if (!s.length) s.push({ i: 'initial', n: 'Session 1', t: [] });
   const h = arr(st?.h).slice(0, 200).map(x => ({ u: web(x?.u), t: String(x?.t ?? '').slice(0, 200), at: Number(x?.at) || 0 })).filter(x => x.u);
   return { v: 1, prefs: { live: st?.prefs?.live === true, autoplay: st?.prefs?.autoplay === true, tabs: st?.prefs?.tabs === true }, a: Math.min(Math.max(Math.trunc(Number(st?.a)) || 0, 0), s.length - 1), s, h };
@@ -346,7 +347,7 @@ async function app(id, k, target) {
   const focusedTab = target.startsWith('t') ? target.slice(1) : '';
   if (focusedTab) { const i = st.s.findIndex(s => s.t.some(t => t.i === focusedTab)); if (i >= 0) st.a = i; }
   $('busy').hidden = true; $('home').hidden = true; $('app').hidden = false;
-  const pv = {}, sealed = {}, errors = {}, sizes = {}, nodes = new Map(), modes = new Map();
+  const pv = {}, sealed = {}, errors = {}, sizes = {}, nodes = new Map(), modes = new Map(), fetchFail = new Map();
   const prefs = st.prefs ||= { live: false, autoplay: false, tabs: false };
   if (focusedTab) prefs.tabs = true;
   let selected = focusedTab || (st.s[st.a].t[0]?.i || '');
@@ -388,24 +389,38 @@ async function app(id, k, target) {
     if (!r.ok) throw new Error('Preview unavailable.');
     const data = await r.json(); pv[t.i] = await openTab(data.blob, K.sk); sealed[t.i] = data.blob;
   };
+  const refreshRemote = async t => {
+    const url = mshots(t.u);
+    try { await fetch(url, { cache: 'reload', mode: 'no-cors' }); } catch {}
+    const v = nodes.get(t.i)?.querySelector('.tile-view');
+    if (v?.dataset.mode === 'remote') { v.src = url; }
+  };
   const tile = t => {
     const p = pv[t.i], d = nodes.get(t.i) || el('article'), dims = sizes[t.i] || t;
     nodes.set(t.i, d);
     d.className = 'tile' + (t.i === focusedTab ? ' focused' : ''); d.dataset.tab = t.i;
     d.style.width = (dims.w || 330) + 'px'; d.style.height = (dims.h || 350) + 'px';
-    const head = el('div'); head.className = 'th';
-    head.append(el('b', label(t)), el('small', new URL(t.u).host + (p ? ' · ' + new Date(p.at).toLocaleDateString() : ' · saved link')));
     const directVideo = /\.(mp4|webm|ogv)(?:[?#]|$)/i.test(t.u);
-    const mode = isLive(t) ? (directVideo ? 'video' : 'iframe') : (p && p.shot ? 'img' : 'placeholder');
+    const fetched = t.fp > 0 && !fetchFail.get(t.i);
+    const head = el('div'); head.className = 'th';
+    head.append(el('b', label(t)), el('small', new URL(t.u).host + (p ? ' · ' + new Date(p.at).toLocaleDateString() : fetched ? ' · fetched preview' : ' · saved link')));
+    const mode = isLive(t) ? (directVideo ? 'video' : 'iframe') : (p && p.shot ? 'img' : fetched ? 'remote' : 'placeholder');
     let view = d.querySelector('.tile-view');
     if (!view || view.dataset.mode !== mode) {
-      const next = el(mode === 'placeholder' ? 'div' : mode); next.className = 'tile-view'; next.dataset.mode = mode;
+      const next = el(mode === 'placeholder' ? 'div' : mode === 'remote' ? 'img' : mode); next.className = 'tile-view'; next.dataset.mode = mode;
       if (mode === 'iframe') {
         next.title = 'Live view of ' + label(t);
         next.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-presentation');
         next.referrerPolicy = 'no-referrer'; next.loading = 'lazy'; next.src = t.u; next.allowFullscreen = true;
       } else if (mode === 'video') { next.controls = true; next.playsInline = true; next.src = t.u; next.preload = 'metadata'; }
-      else if (mode === 'placeholder') { next.classList.add('placeholder'); next.append(el('strong', new URL(t.u).hostname.replace(/^www\./, '')), el('small', p ? 'Preview unavailable — use Live view or Open' : 'Live view or Open')); }
+      else if (mode === 'remote') {
+        next.alt = 'Fetched preview of ' + label(t);
+        next.referrerPolicy = 'no-referrer'; next.loading = 'lazy';
+        next.onerror = () => { fetchFail.set(t.i, true); render(); };
+        next.onload = () => { fetchFail.delete(t.i); };
+        next.dataset.rs = '1'; next.src = mshots(t.u);
+      }
+      else if (mode === 'placeholder') { next.classList.add('placeholder'); next.append(el('strong', new URL(t.u).hostname.replace(/^www\./, '')), el('small', p ? 'Preview unavailable — use Live view or Open' : fetched ? 'Preview service unreachable — Refresh or Live view' : 'Live view, Open, or Fetch preview')); }
       if (view) view.replaceWith(next); else d.append(next);
       view = next;
     }
@@ -417,7 +432,13 @@ async function app(id, k, target) {
     bar.append(open,
       el('button', isLive(t) ? 'Still view' : 'Live view', () => { modes.set(t.i, !isLive(t)); render(); }),
       el('button', 'Full size', () => { selected = t.i; change(() => { prefs.tabs = true; }); }),
-      el('button', 'Reload', () => { const v = d.querySelector('.tile-view'); if (v?.tagName === 'IFRAME') v.src = t.u; else if (v?.tagName === 'VIDEO') v.load(); }),
+      el('button', 'Reload', () => { const v = d.querySelector('.tile-view'); if (v?.tagName === 'IFRAME') v.src = t.u; else if (v?.tagName === 'VIDEO') v.load(); else if (v?.dataset.mode === 'remote') refreshRemote(t); }),
+      el('button', t.fp ? 'Refresh preview' : 'Fetch preview', () => {
+        const first = !t.fp;
+        change(() => { t.fp = 1; });
+        tell(first ? 'Fetching a preview snapshot via the WordPress mShots service — this shares the site address with that service.' : '');
+        if (first) for (const ms of [8000, 20000, 35000]) setTimeout(() => { const v = nodes.get(t.i)?.querySelector('.tile-view'); if (t.fp && !isLive(t) && v?.dataset.mode === 'remote') refreshRemote(t); }, ms);
+      }),
       el('button', 'Link', () => copyText(baseLink() + '~t' + t.i)),
       el('button', 'Resize', () => { change(() => { t.w = (t.w || 330) < 450 ? 650 : 330; t.h = t.w === 650 ? 500 : 350; sizes[t.i] = { w: t.w, h: t.h }; }); }),
       el('button', 'Edit', async () => { const v = await askText('Tab title', t.t || label(t)); if (v !== null) change(() => { t.t = v.slice(0, 200); }); }),
