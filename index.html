@@ -109,7 +109,9 @@ dialog .actions { justify-content: flex-end; }
 #tiles.tabbed .tile { min-height: 460px; resize: none; width: 100% !important; height: calc(100dvh - 230px) !important; }
 body.focus-mode.has-tabs .composer, body.focus-mode .section-title, body.focus-mode main > details, body.focus-mode main > .help { display: none; }
 #vault-list { display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
-#vault-list a { display: flex; justify-content: space-between; gap: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 11px 13px; text-decoration: none; color: var(--ink); font-size: 13px; }
+#vault-list .vault-row { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px 4px 13px; background: var(--panel); }
+#vault-list .vault-row a { flex: 1; display: flex; justify-content: space-between; gap: 12px; text-decoration: none; color: var(--ink); font-size: 13px; min-width: 0; }
+#vault-list .vault-row button { font-size: 11px; padding: 7px 9px; color: var(--error); flex-shrink: 0; }
 #drop-hint { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; background: rgba(16,23,16,.82); font: 24px Georgia, serif; color: var(--accent); border: 3px dashed var(--accent); }
 body.dropping #drop-hint { display: flex; }
 @media (max-width: 760px) {
@@ -146,7 +148,7 @@ body.dropping #drop-hint { display: flex; }
 <div id="message" class="notice" role="status" hidden></div>
 <div class="tools"><input id="search" type="search" aria-label="Search current session" placeholder="Find a title or site in this session…"><button id="ren">Rename session</button><button id="session-link">Copy session link</button><button id="links">Download links</button><button id="del">Delete session</button></div>
 <div class="composer"><label for="ta">ADD TO THIS SESSION</label><textarea id="ta" rows="2" placeholder="Paste links here, one per line…"></textarea><div class="actions"><small>Only web links are added. Duplicates stay out.</small><button id="add" class="primary">Add tabs</button></div></div>
-<div class="workspace-controls" aria-label="Workspace controls"><div class="segmented" aria-label="Layout"><button id="grid-mode" aria-pressed="true">Tiles</button><button id="tabs-mode" aria-pressed="false">Full-size tabs</button></div><label class="switch"><input type="checkbox" id="auto-live">Auto live view</label><label class="switch"><input type="checkbox" id="autoplay">Autoplay videos</label><small id="view-hint">Stills and placeholders stay light; Live view loads the real page.</small></div>
+<div class="workspace-controls" aria-label="Workspace controls"><div class="segmented" aria-label="Layout"><button id="grid-mode" aria-pressed="true">Tiles</button><button id="tabs-mode" aria-pressed="false">Full-size tabs</button></div><label class="switch"><input type="checkbox" id="auto-live">Auto live view</label><label class="switch"><input type="checkbox" id="autoplay">Autoplay videos</label><small id="view-hint">Stills and placeholders stay light; Live view loads the real page. Autoplay starts direct video files muted — browsers block unmuted autoplay.</small></div>
 <div id="tabstrip" class="tabstrip" role="tablist" aria-label="Saved tabs" hidden></div>
 <div class="section-title"><span class="eyebrow">Saved tabs</span><small>Drag a tile corner to resize</small></div>
 <div id="tiles"></div>
@@ -308,14 +310,28 @@ async function restoreFile(file) {
     await createVault(k, state, previews);
   } catch (error) { status.textContent = error.message || 'Restore failed.'; }
 }
+const forgetVault = async id => {
+  const a = await askText('Forget this vault?', '', 'Type FORGET to remove this vault and its sealed previews from this device. Its link and any backup files you exported keep working.');
+  if (a !== 'FORGET') return;
+  try {
+    const doomed = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && (k === 'sr:' + id || k.startsWith('sr:' + id + ':t:'))) doomed.push(k); }
+    doomed.forEach(k => { try { localStorage.removeItem(k); } catch {} });
+    localStorage.setItem('sr:index', JSON.stringify(idList().filter(x => x !== id)));
+  } catch {}
+  homeList();
+  $('home-status').textContent = 'Vault ' + id + ' was removed from this device.';
+};
 function homeList() {
   const ids = idList(), box = $('vault-list');
   $('vault-section').hidden = !ids.length;
   box.replaceChildren(...ids.map(id => {
+    const row = el('div', ''); row.className = 'vault-row';
     const a = el('a', '');
     a.href = '?v=' + id;
     a.append(el('span', 'vault ' + id), el('small', 'needs its key'));
-    return a;
+    row.append(a, el('button', 'Forget', () => forgetVault(id)));
+    return row;
   }));
 }
 $('create').onclick = async () => {
@@ -398,7 +414,7 @@ async function app(id, k, target) {
     const r = await api('/t/' + t.i);
     if (r.status === 404) return;
     if (!r.ok) throw new Error('Preview unavailable.');
-    const data = await r.json(); pv[t.i] = await openTab(data.blob, K.sk); sealed[t.i] = data.blob;
+    const data = await r.json(); pv[t.i] = await openTab(data.blob, K.sk); sealed[t.i] = data.blob; delete errors[t.i];
   };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const blobToShot = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(b); });
@@ -559,7 +575,7 @@ async function app(id, k, target) {
         next.title = 'Live view of ' + label(t);
         next.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-presentation');
         next.referrerPolicy = 'no-referrer'; next.loading = 'lazy'; next.src = t.u; next.allowFullscreen = true;
-      } else if (mode === 'video') { next.controls = true; next.playsInline = true; next.src = t.u; next.preload = 'metadata'; }
+      } else if (mode === 'video') { next.controls = true; next.playsInline = true; next.src = t.u; next.preload = 'metadata'; next.autoplay = prefs.autoplay; next.muted = prefs.autoplay; next.dataset.auto = String(prefs.autoplay); }
       else if (mode === 'remote') {
         next.alt = 'Fetched preview of ' + label(t);
         next.referrerPolicy = 'no-referrer'; next.loading = 'lazy';
@@ -572,6 +588,7 @@ async function app(id, k, target) {
       view = next;
     }
     if (mode === 'img' && p && view.dataset.at !== String(p.at)) { view.src = 'data:image/jpeg;base64,' + p.shot; view.alt = 'Captured preview of ' + label(t); view.dataset.at = String(p.at); }
+    if (mode === 'video' && view.dataset.auto !== String(prefs.autoplay)) { view.dataset.auto = String(prefs.autoplay); view.autoplay = prefs.autoplay; view.muted = prefs.autoplay; const pr = prefs.autoplay ? view.play?.() : null; pr?.catch?.(() => {}); if (!prefs.autoplay) { try { view.pause(); } catch {} } }
     const oldHead = d.querySelector('.th'); if (oldHead) oldHead.replaceWith(head); else d.prepend(head);
     d.querySelectorAll('.tb,.tile-note').forEach(e => e.remove());
     const bar = el('div'); bar.className = 'tb';

@@ -19,6 +19,8 @@ The app publishes on **GitHub Pages** straight from the `main` branch (Settings 
 9. Transport is a local shim backed by `localStorage`, so the same UI runs with no backend. Quota failures surface as "Not saved — storage full" with a retry button.
 10. Creating a vault enters it in place via `history.replaceState` instead of a full navigation, so it works embedded and offline.
 11. A "Download links" button exports the current session as text.
+12. The "Autoplay videos" switch is now fully wired: direct video tiles (mp4, webm, ogv) start muted automatically when it is on — browsers block unmuted autoplay — and pause again when it is switched off.
+13. Vaults can be removed from the device: the "Vaults on this device" list gained a Forget button. Typing FORGET wipes that vault's encrypted state and sealed previews from local storage; its link and any exported backups keep working elsewhere.
 
 ## Why the host changed
 
