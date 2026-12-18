@@ -152,7 +152,7 @@ body.dropping #drop-hint { display: flex; }
 <div id="tabstrip" class="tabstrip" role="tablist" aria-label="Saved tabs" hidden></div>
 <div class="section-title"><span class="eyebrow">Saved tabs</span><small>Drag a tile corner to resize</small></div>
 <div id="tiles"></div>
-<p class="help">This build runs entirely in your browser, so nothing is captured remotely except the previews you ask for. Auto-fetch previews (on by default) seals a still snapshot for every tab that has none yet — from a public screenshot service (WordPress mShots, with thum.io as fallback; the site address is shared with that service, nothing else is) — and the image is sealed into the encrypted vault, so it survives reload, backup, and restore. Turn the switch off to go back to per-tile fetching with the Fetch preview button. Screenshot services visit sites as fresh guests, so a cookie, age, or consent popup that the site shows to new visitors will appear in that still. To seal a preview without the popup, use Capture screen: the site opens in a real tab, you dismiss the popup there the way you always do, then pick that tab in your browser's share dialog and the clean frame is sealed. Upload preview seals a screenshot you took yourself instead. Live view loads the original site in an iframe, and many sites block that — Open always works. Your browser and the source site may still require a tap.</p>
+<p class="help">This build runs entirely in your browser, so nothing is captured remotely except the previews you ask for. Auto-fetch previews (on by default) seals a still snapshot for every tab that has none yet — from a public screenshot service (WordPress mShots, with thum.io as fallback; the site address is shared with that service, nothing else is) — and the image is sealed into the encrypted vault, so it survives reload, backup, and restore. Turn the switch off to go back to per-tile fetching with the Fetch preview button. Screenshot services visit sites as fresh guests, so a cookie, age, or consent popup that the site shows to new visitors will appear in that still. To seal a preview without the popup, use Capture screen: the site opens in a real tab, you dismiss the popup there the way you always do, then pick that tab in the browser's share dialog and the clean frame is sealed. Upload preview seals a screenshot you took yourself instead. Live view loads the original site in an iframe, and many sites block that — Open always works. Your browser and the source site may still require a tap.</p>
 <details><summary>Private history <span id="history-count"></span></summary><div class="history-tools"><button id="clr">Clear history</button></div><ul id="hist"></ul><p class="help">Only links opened through this vault appear here.</p></details>
 </main></div>
 <input id="restore-file" type="file" accept="application/json,.json">
@@ -534,7 +534,6 @@ async function app(id, k, target, reask = false) {
     captureArm.delete(t.i); render();
     captureFromScreen(t);
   };
-  const mediaFile = u => /\.(mp4|m4v|webm|ogv|oga|ogg|mov|mkv|mp3|m4a|aac|wav|opus|flv|avi)(?:[?#]|$)/i.test(u);
   const bytesLabel = n => n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.round(n / 1e3) + ' KB';
   const nameFromUrl = (u, type) => {
     let n = ''; try { n = decodeURIComponent(new URL(u).pathname.split('/').filter(Boolean).pop() || ''); } catch {}
@@ -564,18 +563,20 @@ async function app(id, k, target, reask = false) {
     return new Blob(chunks, { type: res.headers.get('content-type') || 'application/octet-stream' });
   };
   const downloadMedia = async t => {
-    tell('Downloading the video…');
+    tell('Checking the link and downloading…');
     const relays = ['https://corsproxy.io/?url=' + encodeURIComponent(t.u), 'https://api.allorigins.win/raw?url=' + encodeURIComponent(t.u)];
+    let page = false;
     for (let i = 0; i <= relays.length; i++) {
       const url = i === 0 ? t.u : relays[i - 1];
       try {
         const blob = await fetchVideo(url, (got, total) => tell('Downloading the video' + (i ? ' through a relay' : '') + '… ' + bytesLabel(got) + (total ? ' of ' + bytesLabel(total) : '')));
-        if (blob.size < 1024 || /text\/html|application\/json|text\/plain/i.test(blob.type)) throw new Error('not a media file');
+        if (blob.size < 1024 || /text\/html|application\/json|text\/plain/i.test(blob.type)) { page = true; throw new Error('not a media file'); }
         saveBlob(blob, nameFromUrl(t.u, blob.type));
         tell('Video downloaded — ' + bytesLabel(blob.size) + (i ? ' (through a relay)' : '') + '. It is in your Downloads folder.');
         return;
       } catch {}
     }
+    if (page) { tell('This link opens a web page, not a video or audio file, so there is nothing to save from it directly. The Download video button saves links that point straight at a media file (for example one ending in .mp4 or .webm) — open the page, play the video, then add its direct file link here and download that.', true); return; }
     tell('The site blocked direct download and the relays failed, so the video is opening in a new tab instead — right-click it (or long-press on mobile) and choose “Save video as…”.', true);
     window.open(t.u, '_blank', 'noopener');
   };
@@ -615,7 +616,7 @@ async function app(id, k, target, reask = false) {
     const bar = el('div'); bar.className = 'tb';
     const open = el('a', 'Open ↗', () => record(t)); open.href = t.u; open.target = '_blank'; open.rel = 'noopener noreferrer';
     bar.append(open,
-      ...(mediaFile(t.u) ? [el('button', 'Download video', () => downloadMedia(t))] : []),
+      el('button', 'Download video', () => downloadMedia(t)),
       el('button', isLive(t) ? 'Still view' : 'Live view', () => { modes.set(t.i, !isLive(t)); render(); }),
       el('button', 'Full size', () => { selected = t.i; change(() => { prefs.tabs = true; }); }),
       el('button', 'Reload', () => { const v = d.querySelector('.tile-view'); if (v?.tagName === 'IFRAME') v.src = t.u; else if (v?.tagName === 'VIDEO') v.load(); else if (v?.dataset.mode === 'remote') refreshRemote(t); }),
