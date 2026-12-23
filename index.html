@@ -1,1 +1,937 @@
-PLACEHOLDER
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Stillroom — local vault</title>
+<style>
+:root { color-scheme: dark; --bg: #171b19; --panel: #202622; --line: #3b453e; --ink: #edece1; --muted: #a3afa3; --accent: #d5e7a1; --error: #ffc1ab; font-family: "Avenir Next", "Segoe UI", sans-serif; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+button, input, textarea, select { font: inherit; }
+button, .file-button { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 10px 14px; cursor: pointer; transition: background .15s, transform .15s; }
+button:hover, .file-button:hover { background: #323d34; }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .5; cursor: wait; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #20281b; font-weight: 650; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+input, textarea, select { background: #191f1b; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 11px; }
+textarea { width: 100%; resize: vertical; line-height: 1.6; }
+a { color: var(--accent); }
+p { line-height: 1.7; }
+small, .muted { color: var(--muted); }
+.eyebrow { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+.brand { font: 25px Georgia, serif; letter-spacing: -.04em; }
+.brand span { color: var(--accent); margin-right: 9px; }
+.masthead { padding: 23px 4vw; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; background: #1b211d; }
+.private { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+#home { max-width: 1100px; margin: 0 auto; padding: 9vh 5vw; }
+.intro { max-width: 750px; }
+h1 { font: 400 clamp(44px,6vw,78px)/1.04 Georgia, serif; letter-spacing: -.045em; margin: 24px 0; }
+h1 em { color: var(--accent); font-weight: 400; }
+#home p { max-width: 560px; color: var(--muted); }
+.home-actions { display: flex; gap: 12px; flex-wrap: wrap; margin: 30px 0 18px; }
+.home-note { font-size: 13px; max-width: 600px; margin-bottom: 30px; }
+.principles { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; border-top: 1px solid var(--line); padding-top: 25px; margin-top: 40px; }
+.principles h2 { font: 22px Georgia, serif; }
+.workspace { display: grid; grid-template-columns: 220px minmax(0,1fr); min-height: calc(100vh - 77px); }
+aside { min-width: 0; border-right: 1px solid var(--line); padding: 30px 18px; display: flex; flex-direction: column; gap: 20px; position: sticky; top: 0; height: calc(100dvh - 77px); overflow: auto; }
+.sidebar-label { padding: 0 10px; color: var(--muted); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }
+#sessions { display: flex; flex-direction: column; gap: 6px; }
+#sessions button { text-align: left; display: flex; justify-content: space-between; border-color: transparent; min-height: 42px; }
+#sessions button span { overflow: hidden; text-overflow: ellipsis; }
+#sessions button.active { background: #303c2c; color: var(--accent); border-color: #4b5e3b; }
+#sessions small { margin-left: 10px; }
+.sidebar-footer { margin-top: auto; padding-top: 35px; font-size: 12px; line-height: 1.7; color: var(--muted); }
+main { min-width: 0; padding: 28px clamp(16px,3vw,48px); }
+h2 { font: 400 36px Georgia, serif; letter-spacing: -.03em; margin: 12px 0; }
+.topline, .actions, .section-title { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.actions { justify-content: flex-start; gap: 8px; }
+.topline { align-items: flex-start; }
+.topline .actions { padding-top: 10px; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0; }
+.tools input { flex: 1; min-width: 170px; }
+.tools #del { color: var(--error); }
+.composer { border: 1px solid var(--line); padding: 15px; border-radius: 8px; background: var(--panel); margin: 18px 0; }
+.composer label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.composer textarea { background: transparent; border: 0; padding: 0; min-height: 60px; }
+.composer .actions { justify-content: space-between; border-top: 1px solid var(--line); padding-top: 12px; }
+.composer small { max-width: 450px; }
+.notice { border-left: 2px solid var(--accent); padding: 10px 14px; font-size: 13px; line-height: 1.6; background: #232c22; margin: 18px 0; }
+.notice.error { border-color: var(--error); color: var(--error); }
+#stat { font-size: 12px; color: var(--accent); }
+#stat.error { color: var(--error); }
+#tiles { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin: 22px 0; }
+.tile { display: flex; flex-direction: column; resize: both; overflow: hidden; min-width: min(285px,100%); min-height: 270px; max-width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); box-shadow: 0 5px 18px rgba(17,23,16,.208); }
+.tile.focused { outline: 2px solid var(--accent); outline-offset: 4px; }
+.th { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.th b { font-weight: 550; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.th small { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile iframe, .tile img, .tile video { display: block; flex: 1; min-height: 0; width: 100%; border: 0; background: #141a16; object-fit: contain; }
+.tile img { object-position: center top; }
+.tile .placeholder { flex: 1; min-height: 95px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 22px; background: repeating-linear-gradient(135deg,#252d27,#252d27 1px,transparent 1px,transparent 12px); }
+.placeholder strong { font: 31px Georgia, serif; color: #72846b; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.placeholder small { font-size: 12px; margin-top: 7px; }
+.tb { display: flex; gap: 5px; flex-wrap: wrap; padding: 10px; border-top: 1px solid var(--line); flex-shrink: 0; }
+.tb button, .tb a { font-size: 11px; padding: 7px 9px; min-height: 32px; border: 1px solid var(--line); border-radius: 4px; text-decoration: none; color: var(--ink); }
+.tb button[aria-pressed="true"] { color: var(--accent); border-color: #829365; }
+.tile-note { padding: 4px 14px 12px; font-size: 11px; color: var(--muted); line-height: 1.6; }
+.tile-note.error { color: var(--error); }
+.tile-url { display: block; padding: 9px 14px 12px; font-size: 11px; line-height: 1.55; color: var(--muted); word-break: break-all; text-decoration: none; border-top: 1px solid var(--line); }
+.tile-url:hover { color: var(--accent); }
+.empty { width: 100%; border: 1px dashed var(--line); padding: 45px 25px; text-align: center; color: var(--muted); border-radius: 8px; }
+.empty strong { display: block; font: 27px Georgia, serif; color: var(--ink); margin-bottom: 12px; }
+details { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 32px; }
+summary { cursor: pointer; color: var(--muted); }
+#hist { padding: 0; max-height: 300px; overflow: auto; }
+#hist li { list-style: none; display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+#hist a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hist small { white-space: nowrap; font-size: 11px; }
+.history-tools { margin-top: 18px; }
+.help { font-size: 12px; color: var(--muted); max-width: 760px; line-height: 1.8; }
+.error-screen { padding: 6vw; max-width: 800px; }
+.error-screen h1 { font-size: 44px; }
+#busy { padding: 10vh 5vw; font: 26px Georgia, serif; }
+dialog { max-width: 500px; width: calc(100% - 40px); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 28px; }
+dialog::backdrop { background: rgba(16,23,16,.79); }
+dialog h2 { font-size: 28px; }
+dialog input { width: 100%; margin: 10px 0 24px; }
+dialog .actions { justify-content: flex-end; }
+#restore-file { display: none; }
+.workspace-controls { padding: 12px 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.segmented { display: flex; gap: 4px; padding: 4px; background: #111913; border: 1px solid var(--line); border-radius: 7px; }
+.segmented button { border: 0; padding: 8px 15px; }
+.segmented button[aria-pressed="true"] { background: #3b4934; color: var(--accent); }
+.switch { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); cursor: pointer; }
+.switch input { accent-color: var(--accent); width: 17px; height: 17px; }
+.workspace-controls small { margin-left: auto; }
+.tabstrip { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; padding: 14px 0 0; }
+.tabstrip button { flex: 0 0 auto; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.tabstrip button[aria-selected="true"] { background: var(--accent); color: #20281b; border-color: var(--accent); }
+#tiles.tabbed { display: block; }
+#tiles.tabbed .tile { min-height: 460px; resize: none; width: 100% !important; height: calc(100dvh - 230px) !important; }
+body.focus-mode.has-tabs .composer, body.focus-mode .section-title, body.focus-mode main > details, body.focus-mode main > .help { display: none; }
+#vault-list { display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
+#vault-list .vault-row { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px 4px 13px; background: var(--panel); }
+#vault-list .vault-row a { flex: 1; display: flex; justify-content: space-between; gap: 12px; text-decoration: none; color: var(--ink); font-size: 13px; min-width: 0; }
+#vault-list .vault-row button { font-size: 11px; padding: 7px 9px; color: var(--error); flex-shrink: 0; }
+#drop-hint { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; background: rgba(16,23,16,.82); font: 24px Georgia, serif; color: var(--accent); border: 3px dashed var(--accent); }
+body.dropping #drop-hint { display: flex; }
+@media (max-width: 760px) {
+  .workspace { grid-template-columns: minmax(0,1fr); }
+  aside { position: static; height: auto; padding: 14px 18px; gap: 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+  #sessions { flex-direction: row; overflow: auto; max-width: 100%; padding-bottom: 4px; }
+  #sessions button { flex: 0 0 auto; max-width: 220px; }
+  aside .sidebar-label, .sidebar-footer { display: none; }
+  main { padding: 20px 14px; }
+  .topline h2 { font-size: 30px; }
+  .tile { width: 100% !important; resize: vertical; }
+  .principles { grid-template-columns: 1fr; gap: 10px; }
+  .tools input { min-width: 100%; }
+  .masthead { padding: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="masthead"><div class="brand"><span>◫</span>Stillroom</div><div class="private">Local vault · stays in this browser</div></div>
+<div id="busy" role="status">Opening your vault…</div>
+<div id="home" hidden>
+  <div class="intro"><span class="eyebrow">Local build · no server required</span><h1>Keep your tabs.<br><em>Find your place.</em></h1><p>Everything is stored in this browser. Links, titles, and captured previews never leave the device, and the whole vault can be exported as an encrypted file. Tile previews load on their own: the site address goes to a public screenshot service once, and the returned still is sealed into your encrypted vault so it comes back after reload, backup, and restore. A switch inside the vault turns auto-fetch off if you prefer.</p></div>
+  <div class="home-actions"><button id="create" class="primary">Create a local vault</button><button id="restore">Restore encrypted backup</button></div>
+  <div id="home-status" role="status" class="home-note">Drop a <code>.json</code> backup anywhere on this page to restore it.</div>
+  <p class="home-note">A local vault belongs to this browser profile. Clearing site data removes it, so keep a backup. Restoring a backup always creates a fresh vault.</p>
+  <section id="vault-section" hidden><h2 style="font:22px Georgia,serif">Vaults on this device</h2><div id="vault-list"></div></section>
+  <div class="principles"><section><span class="eyebrow">01 / Keep</span><h2>Your sessions, together.</h2><p>Collect links in named sessions. Reopen them, search them, or see the same site across different sessions.</p></section><section><span class="eyebrow">02 / Return</span><h2>Encrypted at rest.</h2><p>The vault is encrypted before it touches storage. Export encrypted backups to keep another copy under your control.</p></section></div>
+</div>
+<div id="app" class="workspace" hidden>
+<aside><span class="sidebar-label">Your sessions</span><nav id="sessions" aria-label="Sessions"></nav><button id="new" class="sidebar-new">+ New session</button><div class="sidebar-footer">Local vault<br>Download regular backups<br><br><span id="short"></span></div></aside>
+<main>
+<div class="topline"><div><span class="eyebrow">Session library</span><h2 id="session-title"></h2><small id="sum"></small></div><div class="actions"><span id="stat" role="status" aria-live="polite">Saved</span><button id="retry" hidden>Retry save</button><button id="copy">Copy vault link</button><button id="copy-key">Copy key</button><button id="backup">Back up</button></div></div>
+<div id="message" class="notice" role="status" hidden></div>
+<div class="tools"><input id="search" type="search" aria-label="Search current session" placeholder="Find a title or site in this session…"><button id="ren">Rename session</button><button id="session-link">Copy session link</button><button id="links">Download links</button><button id="del">Delete session</button></div>
+<div class="composer"><label for="ta">ADD TO THIS SESSION</label><textarea id="ta" rows="2" placeholder="Paste links here, one per line…"></textarea><div class="actions"><small>Only web links are added. Duplicates stay out.</small><button id="add" class="primary">Add tabs</button></div></div>
+<div class="workspace-controls" aria-label="Workspace controls"><div class="segmented" aria-label="Layout"><button id="grid-mode" aria-pressed="true">Tiles</button><button id="tabs-mode" aria-pressed="false">Full-size tabs</button></div><label class="switch"><input type="checkbox" id="auto-fetch">Auto-fetch previews</label><label class="switch"><input type="checkbox" id="auto-live">Auto live view</label><label class="switch"><input type="checkbox" id="autoplay">Autoplay videos</label><label class="switch"><input type="checkbox" id="nojs" checked>Live view blocks JS</label><small id="view-hint">Auto-fetch seals a still for every tab without one; Live view loads the real page, and known video sites load their own player. “Live view blocks JS” strips scripts from every other site’s live preview. Autoplay starts direct video files muted — browsers block unmuted autoplay.</small></div>
+<div id="tabstrip" class="tabstrip" role="tablist" aria-label="Saved tabs" hidden></div>
+<div class="section-title"><span class="eyebrow">Saved tabs</span><small>Drag a tile corner to resize</small></div>
+<div id="tiles"></div>
+<p class="help">This build runs entirely in your browser, so nothing is captured remotely except the previews you ask for. Auto-fetch previews (on by default) seals a still snapshot for every tab that has none yet — video pages (YouTube, Vimeo, Dailymotion, and tube sites) get their real thumbnail and title straight from the video service’s own image server, every other site goes to a public screenshot service (WordPress mShots, with thum.io as fallback; the site address is shared with that service, nothing else is) — and the image is sealed into the encrypted vault, so it survives reload, backup, and restore. Turn the switch off to go back to per-tile fetching with the Fetch preview button. Screenshot services visit sites as fresh guests, so a cookie, age, or consent popup that the site shows to new visitors will appear in that still. To seal a preview without the popup, use Capture screen: on a desktop browser the site opens in a real tab, you dismiss the popup there the way you always do, then pick that tab in the browser's share dialog and the clean frame is sealed; on phones, where tab sharing is unavailable, Capture screen opens the site for an ordinary screenshot (usually Power + Volume Down) and Upload preview seals it. Upload preview seals a screenshot you took yourself at any time. Live view loads the original site in an iframe: known video sites load their own embedded player so the video plays right in the tile, and every other site is previewed with JavaScript blocked by default (the “Live view blocks JS” switch) so pages stay inert — flip the switch off for sites that need scripts, and note many sites block embedding entirely; Open always works. Download video streams the file when the link points at one, retries through public relays when the site blocks the browser, and when the link opens a web page it scans that page for direct media links and downloads those instead. Every tile shows its full link under the toolbar, so long addresses are never cut off.</p>
+<details><summary>Private history <span id="history-count"></span></summary><div class="history-tools"><button id="clr">Clear history</button></div><ul id="hist"></ul><p class="help">Only links opened through this vault appear here.</p></details>
+</main></div>
+<input id="restore-file" type="file" accept="application/json,.json">
+<input id="preview-file" type="file" accept="image/*" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0">
+<div id="drop-hint">Drop the backup to restore</div>
+<dialog id="input-dialog"><form method="dialog"><h2 id="dialog-title"></h2><p id="dialog-description" class="muted"></p><input id="dialog-input" autocomplete="off"><div class="actions"><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="primary">Continue</button></div></form></dialog>
+<script type="module">
+/*CODEC*/
+export const blank = () => ({ v: 1, prefs: { live: false, autoplay: false, tabs: false, fetch: true, noscript: true }, a: 0, s: [{ i: 'initial', n: 'Session 1', t: [] }], h: [] });
+const web = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } };
+export const parseUrls = text => [...new Set(String(text).split(/\s+/).map(web).filter(Boolean))];
+export const mshots = u => 'https://s0.wp.com/mshots/v1/' + encodeURIComponent(u) + '?w=800&h=500';
+export const thumio = u => 'https://image.thum.io/get/width/800/crop/500/noanimate/' + u;
+export const videoInfo = u => {
+  let x; try { x = new URL(u); } catch { return null; }
+  const h = x.hostname.replace(/^www\.|^m\./i, '').toLowerCase(), p = x.pathname;
+  let m;
+  if (h === 'youtu.be' && (m = p.match(/^\/([\w-]{6,20})/))) return { site: 'YouTube', thumb: 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg', embed: 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0' };
+  if (h === 'youtube.com' || h === 'youtube-nocookie.com' || h === 'music.youtube.com') {
+    const id = p === '/watch' ? x.searchParams.get('v') : (m = p.match(/^\/(?:shorts|embed|live|v)\/([\w-]{6,20})/)) ? m[1] : null;
+    if (id && /^[\w-]{6,20}$/.test(id)) return { site: 'YouTube', thumb: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg', embed: 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0' };
+  }
+  if ((h === 'vimeo.com' || h === 'player.vimeo.com') && (m = p.match(/^\/(\d{6,12})/))) return { site: 'Vimeo', embed: 'https://player.vimeo.com/video/' + m[1] };
+  if (h === 'dailymotion.com' && (m = p.match(/^\/video\/([\w-]{6,20})/))) return { site: 'Dailymotion', embed: 'https://www.dailymotion.com/embed/video/' + m[1] };
+  if (h === 'dai.ly' && (m = p.match(/^\/([\w-]{6,20})/))) return { site: 'Dailymotion', embed: 'https://www.dailymotion.com/embed/video/' + m[1] };
+  if (h === 'pornhub.com' || h.endsWith('.pornhub.com')) { const k2 = x.searchParams.get('viewkey'); if (k2) return { site: 'Pornhub', embed: 'https://www.pornhub.com/embed/' + k2 }; }
+  if ((h === 'xvideos.com' || h.endsWith('.xvideos.com')) && (m = p.match(/^\/video(\d{5,12})/))) return { site: 'Xvideos', embed: 'https://www.xvideos.com/embedframe/' + m[1] };
+  if ((h === 'xhamster.com' || h.endsWith('.xhamster.com')) && ((m = p.match(/^\/videos\/[^/]+?-(\d{4,12})(?:\/|$)/)) || (m = p.match(/^\/embed\/(\d{4,12})/)))) return { site: 'xHamster', embed: 'https://xhamster.com/embed/' + m[1] };
+  if ((h === 'redtube.com' || h.endsWith('.redtube.com')) && (m = p.match(/^\/(\d{4,12})/))) return { site: 'Redtube', embed: 'https://embed.redtube.com/?id=' + m[1] };
+  if ((h === 'spankbang.com' || h.endsWith('.spankbang.com')) && (m = p.match(/^\/([\w-]{3,12})\/video\//))) return { site: 'SpankBang', embed: 'https://spankbang.com/' + m[1] + '/embed/' };
+  return null;
+};
+export const remoteSrc = u => videoInfo(u)?.thumb || mshots(u);
+const arr = x => (Array.isArray(x) ? x : []);
+export const clean = st => {
+  const s = arr(st?.s).slice(0, 100).map(x => ({ ...(typeof x?.i === 'string' && /^[\w-]{1,16}$/.test(x.i) && { i: x.i }), n: String(x?.n ?? 'Session').slice(0, 80), t: arr(x?.t).map(t => ({ ...(typeof t?.i === 'string' && /^[\w-]{1,16}$/.test(t.i) && { i: t.i }), u: web(t?.u), t: String(t?.t ?? '').slice(0, 200), w: Math.min(1600, Math.max(245, Number(t?.w) || 330)), h: Math.min(1200, Math.max(270, Number(t?.h) || 350)), fp: t?.fp === 1 || (Number(t?.fp) > 1 && Number(t?.fp) <= 4102444800000) ? Math.trunc(Number(t?.fp)) : 0 })).filter(t => t.u) }));
+  if (!s.length) s.push({ i: 'initial', n: 'Session 1', t: [] });
+  const h = arr(st?.h).slice(0, 200).map(x => ({ u: web(x?.u), t: String(x?.t ?? '').slice(0, 200), at: Number(x?.at) || 0 })).filter(x => x.u);
+  return { v: 1, prefs: { live: st?.prefs?.live === true, autoplay: st?.prefs?.autoplay === true, tabs: st?.prefs?.tabs === true, fetch: st?.prefs?.fetch !== false, noscript: st?.prefs?.noscript !== false }, a: Math.min(Math.max(Math.trunc(Number(st?.a)) || 0, 0), s.length - 1), s, h };
+};
+const enc = b => { let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const dec = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const pipe = async (d, stream) => new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(stream)).arrayBuffer());
+const key = async (pw, salt) => {
+  const m = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, m, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+};
+export async function pack(state, pw) {
+  const z = await pipe(new TextEncoder().encode(JSON.stringify(state)), new CompressionStream('deflate-raw'));
+  if (!pw) return 'z' + enc(z);
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(pw, salt), z));
+  const out = new Uint8Array(28 + ct.length); out.set(salt); out.set(iv, 16); out.set(ct, 28);
+  return 'e' + enc(out);
+}
+export async function unpack(s, pw) {
+  if (!s || !/^[A-Za-z0-9_-]+$/.test(s)) throw new Error('bad link');
+  const raw = dec(s.slice(1));
+  let z;
+  if (s[0] === 'z') z = raw;
+  else if (s[0] === 'e') z = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(16, 28) }, await key(pw, raw.slice(0, 16)), raw.slice(28)));
+  else throw new Error('bad link');
+  return clean(JSON.parse(new TextDecoder().decode(await pipe(z, new DecompressionStream('deflate-raw')))));
+}
+export const rid = n => enc(crypto.getRandomValues(new Uint8Array(n)));
+export async function keys(k) {
+  const h = async p => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(p + k)));
+  return { wk: enc(await h('w:')), sk: enc(await h('s:')), vp: 'v:' + k };
+}
+export async function openTab(blob, sk) {
+  const raw = dec(blob), k = await crypto.subtle.importKey('raw', dec(sk), 'AES-GCM', false, ['decrypt']);
+  const z = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, k, raw.slice(12)));
+  return JSON.parse(new TextDecoder().decode(await pipe(z, new DecompressionStream('deflate-raw'))));
+}
+export async function sealTab(obj, sk) {
+  const k = await crypto.subtle.importKey('raw', dec(sk), 'AES-GCM', false, ['encrypt']);
+  const z = await pipe(new TextEncoder().encode(JSON.stringify(obj)), new CompressionStream('deflate-raw'));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, z));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+  return enc(out);
+}
+
+const $ = id => document.getElementById(id);
+const el = (tag, text, on) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (on) e.onclick = on; return e; };
+const tell = (text, error = false) => { const e = $('message'); e.hidden = !text; e.textContent = text || ''; e.classList.toggle('error', error); };
+const askText = (title, value = '', description = '', secret = false) => new Promise(resolve => {
+  const d = $('input-dialog'), input = $('dialog-input');
+  $('dialog-title').textContent = title; $('dialog-description').textContent = description;
+  input.type = secret ? 'password' : 'text'; input.value = value;
+  d.returnValue = 'cancel'; d.onclose = () => { const v = input.value; input.value = ''; resolve(d.returnValue === 'ok' ? v : null); };
+  d.showModal(); input.focus();
+});
+const copyText = async text => {
+  try { await navigator.clipboard.writeText(text); tell('Link copied. A local vault link only opens on this device and browser profile.'); }
+  catch { await askText('Copy this link', text, 'Select and copy the full link.'); }
+};
+const download = (data, name, type = 'application/json') => {
+  const payload = typeof data === 'string' ? data : JSON.stringify(data);
+  const url = URL.createObjectURL(new Blob([payload], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+};
+const reply = (status, data) => ({ ok: status >= 200 && status < 300, status, json: async () => data });
+const LS = {
+  get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => localStorage.setItem(k, v),
+  del: k => { try { localStorage.removeItem(k); } catch {} }
+};
+const base = id => 'sr:' + id;
+const framed = () => location.origin === 'null' || location.protocol === 'about:';
+const linkTo = (id, k) => framed() ? '?v=' + id + '#' + k : location.origin + location.pathname + '?v=' + id + '#' + k;
+const idList = () => { try { return JSON.parse(localStorage.getItem('sr:index') || '[]'); } catch { return []; } };
+const rememberId = id => { const l = idList().filter(x => x !== id); l.unshift(id); localStorage.setItem('sr:index', JSON.stringify(l.slice(0, 60))); };
+function localApi(id) {
+  return async (path, options = {}) => {
+    const method = options.method || 'GET';
+    const m = String(path).match(/^\/t\/([\w-]{1,16})$/);
+    try {
+      if (path === '' || path === '/') {
+        if (method === 'GET') { const blob = LS.get(base(id)); return blob ? reply(200, { blob }) : reply(404, {}); }
+        if (method === 'PUT') { const { blob } = JSON.parse(options.body || '{}'); LS.set(base(id), blob); return reply(200, { ok: true }); }
+      }
+      if (m) {
+        const k = base(id) + ':t:' + m[1];
+        if (method === 'GET') { const blob = LS.get(k); return blob ? reply(200, { blob }) : reply(404, {}); }
+        if (method === 'PUT') { const { blob } = JSON.parse(options.body || '{}'); LS.set(k, blob); return reply(200, { ok: true }); }
+        if (method === 'DELETE') { LS.del(k); return reply(200, { ok: true }); }
+      }
+      if (path === '/run') return reply(503, {});
+      return reply(404, {});
+    } catch (e) { return reply(507, { quota: true }); }
+  };
+}
+function enter(id, k) {
+  try { history.replaceState(null, '', '?v=' + id + '#' + k); } catch {}
+  if (!$('app').hidden) { location.replace('?v=' + id + '#' + k); return; }
+  $('home').hidden = true; $('busy').hidden = true;
+  app(id, k, '');
+}
+async function createVault(k, state, previews = {}) {
+  const K = await keys(k), id = rid(6);
+  try {
+    await localApi(id)('', { method: 'PUT', body: JSON.stringify({ blob: await pack(state, K.vp) }) });
+    for (const [tab, sealed] of Object.entries(previews)) {
+      try { await localApi(id)('/t/' + tab, { method: 'PUT', body: JSON.stringify({ blob: sealed }) }); } catch {}
+    }
+    rememberId(id);
+  } catch (e) { throw new Error('This browser could not store the vault. Storage may be full or blocked.'); }
+  enter(id, k);
+}
+async function restoreFile(file) {
+  const status = $('home-status');
+  try {
+    if (!file) return;
+    if (file.size > 30_000_000) throw new Error('Backup is too large (30 MB maximum).');
+    const data = JSON.parse(await file.text());
+    if (data.format !== 'stillroom-backup-v1' || typeof data.blob !== 'string') throw new Error('Choose a Stillroom encrypted backup.');
+    const link = await askText('Unlock your backup', '', 'Paste the full vault link that belongs to this backup. Its key unlocks the file; the key is not stored in it.', true);
+    if (!link) return;
+    let k;
+    try { const u = new URL(link, 'https://x.invalid/'); k = (u.hash || '').slice(1).split('~')[0]; } catch { throw new Error('Enter the full original vault link.'); }
+    if (!/^[\w-]{22}$/.test(k || '')) throw new Error('That link does not contain a valid vault key.');
+    const K = await keys(k);
+    let state;
+    try { state = await unpack(data.blob, K.vp); } catch { throw new Error('The link does not unlock this backup, or the file is damaged.'); }
+    const previews = {};
+    for (const [tab, blob] of Object.entries(data.previews || {})) {
+      if (!/^[\w-]{1,16}$/.test(tab) || typeof blob !== 'string' || blob.length > 1_900_000) continue;
+      try { await openTab(blob, K.sk); previews[tab] = blob; } catch {}
+    }
+    status.textContent = 'Restoring your vault…';
+    await createVault(k, state, previews);
+  } catch (error) { status.textContent = error.message || 'Restore failed.'; }
+}
+const forgetVault = async id => {
+  const a = await askText('Forget this vault?', '', 'Type FORGET to remove this vault and its sealed previews from this device. Its link and any backup files you exported keep working.');
+  if (a !== 'FORGET') return;
+  try {
+    const doomed = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && (k === 'sr:' + id || k.startsWith('sr:' + id + ':t:'))) doomed.push(k); }
+    doomed.forEach(k => { try { localStorage.removeItem(k); } catch {} });
+    localStorage.setItem('sr:index', JSON.stringify(idList().filter(x => x !== id)));
+  } catch {}
+  homeList();
+  $('home-status').textContent = 'Vault ' + id + ' was removed from this device.';
+};
+function homeList() {
+  const ids = idList(), box = $('vault-list');
+  $('vault-section').hidden = !ids.length;
+  box.replaceChildren(...ids.map(id => {
+    const row = el('div', ''); row.className = 'vault-row';
+    const a = el('a', '');
+    a.href = '?v=' + id;
+    a.append(el('span', 'vault ' + id), el('small', 'asks for its key'));
+    row.append(a, el('button', 'Forget', () => forgetVault(id)));
+    return row;
+  }));
+}
+$('create').onclick = async () => {
+  $('create').disabled = true; $('home-status').textContent = 'Creating your vault…';
+  try { await createVault(rid(16), blank()); }
+  catch (e) { $('home-status').textContent = e.message || 'Could not create the vault.'; }
+  finally { $('create').disabled = false; }
+};
+$('restore').onclick = () => $('restore-file').click();
+$('restore-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; restoreFile(f); };
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; dragDepth++; document.body.classList.add('dropping'); });
+window.addEventListener('dragover', e => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+window.addEventListener('dragleave', e => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('dropping'); });
+window.addEventListener('drop', e => {
+  const types = [...(e.dataTransfer?.types || [])];
+  if (!types.includes('Files')) return;
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove('dropping');
+  const file = e.dataTransfer.files?.[0];
+  if (file) restoreFile(file);
+});
+async function app(id, k, target, reask = false) {
+  const K = await keys(k), api = localApi(id);
+  const vaultError = msg => {
+    $('busy').hidden = true; $('home').hidden = true;
+    const box = el('div'); box.className = 'error-screen';
+    box.append(el('h1', 'Could not open this vault'), el('p', msg));
+    const back = el('a', 'Return to vault home'); back.href = '?'; box.append(back);
+    document.body.append(box);
+  };
+  let st;
+  {
+    const r = await api('');
+    if (!r.ok) {
+      const msg = r.status === 404 ? 'This vault is not in this browser. Open it on the device that created it, or restore a backup.' : 'The vault is temporarily unavailable.';
+      if (reask) { const e = new Error(msg); e.fatal = true; throw e; }
+      vaultError(msg); return;
+    }
+    try { st = await unpack((await r.json()).blob, K.vp); }
+    catch {
+      if (reask) { const e = new Error('That key does not open this vault, or its saved data is damaged.'); e.wrongKey = true; throw e; }
+      vaultError('The key does not match this vault, or the saved data is damaged. Restore a backup to recover it.');
+      return;
+    }
+  }
+  const migrated = st.s.some(s => !s.i || st.s.some(t => !t.i));
+  st.s.forEach(s => { s.i ||= rid(6); s.t.forEach(t => { t.i ||= rid(6); }); });
+  if (/^s\d+$/.test(target)) st.a = Math.min(+target.slice(1), st.s.length - 1);
+  if (target.startsWith('s.')) { const i = st.s.findIndex(s => s.i === target.slice(2)); if (i >= 0) st.a = i; }
+  const focusedTab = target.startsWith('t') ? target.slice(1) : '';
+  if (focusedTab) { const i = st.s.findIndex(s => s.t.some(t => t.i === focusedTab)); if (i >= 0) st.a = i; }
+  $('busy').hidden = true; $('home').hidden = true; $('app').hidden = false;
+  const pv = {}, sealed = {}, errors = {}, sizes = {}, nodes = new Map(), modes = new Map(), fetchFail = new Map();
+  const prefs = st.prefs ||= { live: false, autoplay: false, tabs: false, fetch: true };
+  if (focusedTab) prefs.tabs = true;
+  let selected = focusedTab || (st.s[st.a].t[0]?.i || '');
+  const isLive = t => modes.get(t.i) ?? prefs.live;
+  $('auto-fetch').checked = prefs.fetch !== false; $('auto-live').checked = prefs.live; $('autoplay').checked = prefs.autoplay;
+  $('auto-fetch').onchange = () => { const on = $('auto-fetch').checked; change(() => { prefs.fetch = on; }); if (on) autoFetchMissing(); };
+  $('auto-live').onchange = () => { modes.clear(); change(() => { prefs.live = $('auto-live').checked; }); };
+  $('autoplay').onchange = () => change(() => { prefs.autoplay = $('autoplay').checked; });
+  $('nojs').checked = prefs.noscript !== false;
+  $('nojs').onchange = () => change(() => { prefs.noscript = $('nojs').checked; });
+  $('grid-mode').onclick = () => change(() => { prefs.tabs = false; });
+  $('tabs-mode').onclick = () => change(() => { prefs.tabs = true; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('input-dialog').open && prefs.tabs) change(() => { prefs.tabs = false; }); });
+  let revision = migrated ? 1 : 0, savedRevision = 0, queue = Promise.resolve(true), timer;
+  const cur = () => st.s[st.a];
+  const baseLink = () => linkTo(id, k);
+  const isQuota = e => e?.quota === true;
+  const setStatus = (text, error = false) => { $('stat').textContent = text; $('stat').classList.toggle('error', error); $('retry').hidden = !error; };
+  const flush = () => {
+    clearTimeout(timer);
+    const snapshot = structuredClone(st), targetRevision = revision;
+    queue = queue.then(async () => {
+      if (targetRevision <= savedRevision) return true;
+      setStatus('Saving…');
+      try {
+        const r = await api('', { method: 'PUT', body: JSON.stringify({ blob: await pack(snapshot, K.vp) }) });
+        if (!r.ok) throw Object.assign(new Error('save failed'), { quota: r.status === 507 });
+        savedRevision = targetRevision; setStatus(savedRevision === revision ? 'Saved' : 'Unsaved changes'); return true;
+      } catch (e) { setStatus(isQuota(e) ? 'Not saved — storage full' : 'Not saved — retry', true); return false; }
+    });
+    return queue;
+  };
+  const save = () => { revision++; clearTimeout(timer); setStatus('Unsaved changes'); timer = setTimeout(flush, 650); };
+  const change = fn => { fn(); save(); render(); };
+  $('retry').onclick = flush;
+  window.addEventListener('beforeunload', e => { if (revision > savedRevision) { e.preventDefault(); e.returnValue = ''; } });
+  const label = t => t.t || pv[t.i]?.title || new URL(t.u).hostname;
+  const record = t => { st.h.unshift({ u: t.u, t: label(t), at: Date.now() }); st.h.length = Math.min(st.h.length, 200); save(); renderHistory(); };
+  const loadPreview = async t => {
+    const r = await api('/t/' + t.i);
+    if (r.status === 404) return;
+    if (!r.ok) throw new Error('Preview unavailable.');
+    const data = await r.json(); pv[t.i] = await openTab(data.blob, K.sk); sealed[t.i] = data.blob; delete errors[t.i];
+  };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const blobToShot = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(b); });
+  const providers = u => [mshots(u), thumio(u)];
+  const capturing = new Map();
+  const refreshRemote = async t => {
+    const v = nodes.get(t.i)?.querySelector('.tile-view');
+    if (v?.dataset.mode !== 'remote') return;
+    const n = Number(v.dataset.rc || 0) + 1; v.dataset.rc = String(n);
+    const src = remoteSrc(t.u);
+    try { await fetch(src, { cache: 'reload' }); } catch {}
+    if (v?.dataset.mode === 'remote') v.src = src + (src.includes('?') ? '&' : '?') + 'r=' + n;
+  };
+  const thumbRound = async t => {
+    const vi = videoInfo(t.u);
+    if (!vi) return false;
+    const cands = []; let title = '';
+    try {
+      const r = await fetch('https://noembed.com/embed?url=' + encodeURIComponent(t.u), { cache: 'no-store' });
+      if (r.ok) { const j = await r.json().catch(() => null); if (j?.title) title = String(j.title).slice(0, 200); if (j?.thumbnail_url) cands.push(String(j.thumbnail_url)); }
+    } catch {}
+    if (vi.thumb) cands.push(vi.thumb);
+    for (const c of cands) {
+      for (const u2 of [c, 'https://wsrv.nl/?url=' + encodeURIComponent(c) + '&w=800&h=500&fit=cover&output=jpg', 'https://api.allorigins.win/raw?url=' + encodeURIComponent(c)]) {
+        try {
+          const r = await fetch(u2, { cache: 'no-store' });
+          if (!r.ok) continue;
+          const b = await r.blob();
+          if (!/^image\/(jpeg|png|webp)$/.test(b.type) || b.size < 1500) continue;
+          const shot = await blobToShot(b);
+          const data = { shot, at: Date.now(), ...(title && { title }) };
+          const blob = await sealTab(data, K.sk);
+          await api('/t/' + t.i, { method: 'PUT', body: JSON.stringify({ blob }) });
+          sealed[t.i] = blob; pv[t.i] = data;
+          fetchFail.delete(t.i); render();
+          return true;
+        } catch {}
+      }
+    }
+    return false;
+  };
+  const captureSeal = async (t, quiet = false) => {
+    if (await thumbRound(t)) { if (!quiet) tell('Video thumbnail captured and sealed into this vault.'); return true; }
+    for (let round = 0; round < providers(t.u).length; round++) {
+      const url = providers(t.u)[round];
+      try { await fetch(url, { cache: 'reload' }); } catch {}
+      for (const ms of (round === 0 ? [3000, 7000, 12000, 18000, 25000] : [6000, 12000, 20000])) {
+        await sleep(ms);
+        try {
+          const r = await fetch(url, { cache: 'no-store' });
+          if (!r.ok) continue;
+          const b = await r.blob();
+          if (!/^image\/(jpeg|png)$/.test(b.type) || b.size < 2000) continue;
+          const shot = await blobToShot(b);
+          const blob = await sealTab({ shot, at: Date.now() }, K.sk);
+          await api('/t/' + t.i, { method: 'PUT', body: JSON.stringify({ blob }) });
+          sealed[t.i] = blob; pv[t.i] = { shot, at: Date.now() };
+          fetchFail.delete(t.i);
+          render();
+          if (!quiet) tell('Preview captured and sealed into this vault.');
+          return true;
+        } catch {}
+      }
+      if (round === 0 && !quiet) tell('The first preview service is still rendering — trying a fallback service…');
+    }
+    if (!quiet) tell('No snapshot yet — try Refresh preview later, or use Live view or Open.', true);
+    return false;
+  };
+  const autoFetchMissing = () => {
+    if (prefs.fetch === false) return;
+    const need = st.s.flatMap(s => s.t).filter(t => !pv[t.i] && !sealed[t.i] && !capturing.get(t.i));
+    if (!need.length) return;
+    change(() => need.forEach(t => { t.fp ||= 1; }));
+    need.forEach((t, i) => {
+      capturing.set(t.i, 1);
+      (async () => { await sleep(i * 250); await captureSeal(t, true); })().catch(() => {}).finally(() => capturing.delete(t.i));
+    });
+  };
+  let uploadTarget = null;
+  const captureArm = new Map();
+  const fitShot = (src, w, h) => {
+    const c = document.createElement('canvas'); c.width = 800; c.height = 500;
+    const g = c.getContext('2d');
+    g.fillStyle = '#141a16'; g.fillRect(0, 0, 800, 500);
+    const s = Math.max(800 / w, 500 / h);
+    g.drawImage(src, (800 - w * s) / 2, (500 - h * s) / 2, w * s, h * s);
+    return c.toDataURL('image/jpeg', 0.85);
+  };
+  const sealShot = async (t, dataUrl, msg) => {
+    const shot = String(dataUrl).split(',')[1];
+    const blob = await sealTab({ shot, at: Date.now() }, K.sk);
+    await api('/t/' + t.i, { method: 'PUT', body: JSON.stringify({ blob }) });
+    sealed[t.i] = blob; pv[t.i] = { shot, at: Date.now() };
+    fetchFail.delete(t.i); render();
+    tell(msg || 'Preview sealed into this vault.');
+  };
+  const grabFrame = async stream => {
+    const track = stream.getVideoTracks()[0];
+    if ('ImageCapture' in window) {
+      for (const wait of [0, 400]) {
+        try { await sleep(wait); const bmp = await new ImageCapture(track).grabFrame(); if (bmp?.width) return bmp; } catch {}
+      }
+    }
+    const video = document.createElement('video');
+    video.srcObject = stream; video.muted = true; video.playsInline = true;
+    try {
+      await video.play();
+      await new Promise((res, rej) => { if (video.readyState >= 2) return res(); video.onloadeddata = res; video.onerror = rej; setTimeout(() => rej(new Error('no frame')), 5000); });
+      const c = document.createElement('canvas'); c.width = video.videoWidth || 1280; c.height = video.videoHeight || 720;
+      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+      return await createImageBitmap(c);
+    } finally { video.srcObject = null; }
+  };
+  const captureFromScreen = async t => {
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser' }, selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude', systemAudio: 'none' });
+    } catch { return tell('Screen capture was cancelled — nothing was sealed.'); }
+    tell('Grabbing a frame from the shared tab…');
+    try {
+      const bmp = await grabFrame(stream);
+      const dataUrl = fitShot(bmp, bmp.width, bmp.height);
+      await sealShot(t, dataUrl, 'Screen capture sealed into this vault — no consent popup, because you dismissed it yourself in the real tab.');
+      bmp.close?.();
+    } catch { tell('Could not grab a frame — make sure the site tab is awake and pick it again.', true); }
+    finally { try { stream.getTracks().forEach(tr => tr.stop()); } catch {} }
+  };
+  const captureScreenStep = t => {
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      window.open(t.u, '_blank', 'noopener');
+      tell('This browser cannot share a tab with the page — that needs a desktop browser — so screen capture cannot run here. The site just opened in a new tab: take an ordinary screenshot of the frame you want (usually Power + Volume Down on phones), come back, and press Upload preview here to seal it. Fetch preview is the fully automatic alternative.', true);
+      return;
+    }
+    if (!captureArm.get(t.i)) {
+      captureArm.set(t.i, true); render();
+      window.open(t.u, '_blank', 'noopener');
+      tell('Capture, step 1 done: the site just opened in a new tab. Dismiss its consent popup there — the site remembers your answer. Then come back and press Pick tab & seal: your browser asks which tab to share; pick the site tab and the clean frame is sealed into this vault.');
+      return;
+    }
+    captureArm.delete(t.i); render();
+    captureFromScreen(t);
+  };
+  const bytesLabel = n => n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.round(n / 1e3) + ' KB';
+  const nameFromUrl = (u, type) => {
+    let n = ''; try { n = decodeURIComponent(new URL(u).pathname.split('/').filter(Boolean).pop() || ''); } catch {}
+    if (!n) n = 'video-' + new Date().toISOString().slice(0, 10);
+    if (!/\.[a-z0-9]{2,5}$/i.test(n)) n += ({ 'video/mp4': '.mp4', 'video/webm': '.webm', 'video/quicktime': '.mov', 'video/x-matroska': '.mkv', 'audio/mpeg': '.mp3', 'audio/mp4': '.m4a', 'audio/ogg': '.ogg', 'audio/wav': '.wav' })[type] || '.mp4';
+    return n.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 120);
+  };
+  const saveBlob = (blob, name) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+  const fetchVideo = async (url, onProgress) => {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const total = Number(res.headers.get('content-length')) || 0;
+    if (!res.body?.getReader) { const b = await res.blob(); onProgress?.(b.size, b.size); return b; }
+    const read = res.body.getReader(); const chunks = []; let got = 0, last = 0;
+    for (;;) {
+      const { done, value } = await read.read();
+      if (done) break;
+      chunks.push(value); got += value.length;
+      const now = Date.now();
+      if (onProgress && now - last > 400) { last = now; onProgress(got, total); }
+    }
+    return new Blob(chunks, { type: res.headers.get('content-type') || 'application/octet-stream' });
+  };
+  const relayUrls = u => ['https://api.allorigins.win/raw?url=' + encodeURIComponent(u), 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u), 'https://corsproxy.io/?url=' + encodeURIComponent(u)];
+  const extractMediaUrls = (html, base) => {
+    const out = [], seen = new Set();
+    const push = u => {
+      try {
+        const x = new URL(String(u).trim().replace(/&amp;/g, '&'), base);
+        if (!/^https?:$/.test(x.protocol)) return;
+        if (!/\.(mp4|webm|mov|mkv|m4v|flv)(?=$|[?#])/i.test(x.pathname)) return;
+        if (!seen.has(x.href)) { seen.add(x.href); out.push(x.href); }
+      } catch {}
+    };
+    const text = String(html).slice(0, 3000000).replace(/\\u002[fF]/g, '/').replace(/\\\//g, '/');
+    const meta = text.match(/<meta[^>]+(?:property|name)=["'](?:og:video(?::secure_url)?|twitter:player:stream)["'][^>]*>/i);
+    if (meta) { const c = meta[0].match(/content=["']([^"']+)["']/i); if (c) push(c[1]); }
+    for (const m of text.matchAll(/https?:\/\/[^\s"'<>()[\]]+?\.(?:mp4|webm|mov|mkv|m4v)(?:\?[^\s"'<>()[\]]*)?/gi)) push(m[0]);
+    const rank = u => /2160|1080|4k|full/i.test(u) ? 0 : /720|hd/i.test(u) ? 1 : /480|360|sd/i.test(u) ? 2 : 3;
+    return out.sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+  };
+  const downloadMedia = async t => {
+    tell('Checking the link and downloading…');
+    const isPage = b => b.size < 1024 || /text\/html|application\/xhtml|text\/plain|application\/json|application\/xml/i.test(b.type);
+    let pageHtml = null, saved = null;
+    for (const url of [t.u, ...relayUrls(t.u)]) {
+      try {
+        const blob = await fetchVideo(url, (got, total) => tell('Downloading the video' + (url === t.u ? '' : ' through a relay') + '… ' + bytesLabel(got) + (total ? ' of ' + bytesLabel(total) : '')));
+        if (isPage(blob)) { if (/text\/html|application\/xhtml/i.test(blob.type)) pageHtml = blob; }
+        else { saved = { blob, url }; break; }
+      } catch {}
+    }
+    if (!saved && pageHtml) {
+      const found = extractMediaUrls(await pageHtml.text(), t.u);
+      for (const cand of found) {
+        for (const url of [cand, ...relayUrls(cand)]) {
+          try {
+            const blob = await fetchVideo(url, (got, total) => tell('Downloading the video found in the page' + (url === cand ? '' : ' through a relay') + '… ' + bytesLabel(got) + (total ? ' of ' + bytesLabel(total) : '')));
+            if (isPage(blob)) break;
+            saved = { blob, url, cand }; break;
+          } catch {}
+        }
+        if (saved) break;
+      }
+      if (!saved && found.length) {
+        tell('The video links inside that page were found, but every download attempt was refused, so the video is opening in a new tab instead — play it there and long-press (or right-click) the video, then choose “Save video as…”.', true);
+        window.open(t.u, '_blank', 'noopener');
+        return;
+      }
+      if (!saved) { tell('This link opens a web page, not a video or audio file, and no direct media link could be found inside it. The Download video button saves links that point straight at a media file (for example one ending in .mp4 or .webm) — open the page, play the video, then add its direct file link here and download that.', true); return; }
+    }
+    if (!saved) { tell('The site blocked direct download and the relays failed, so the video is opening in a new tab instead — right-click it (or long-press on mobile) and choose “Save video as…”.', true); window.open(t.u, '_blank', 'noopener'); return; }
+    saveBlob(saved.blob, nameFromUrl(saved.cand || t.u, saved.blob.type));
+    tell('Video downloaded — ' + bytesLabel(saved.blob.size) + (saved.cand ? ' (link found inside the page)' : saved.url === t.u ? '' : ' (through a relay)') + '. It is in your Downloads folder.');
+  };
+  const tile = t => {
+    const p = pv[t.i], d = nodes.get(t.i) || el('article'), dims = sizes[t.i] || t;
+    nodes.set(t.i, d);
+    d.className = 'tile' + (t.i === focusedTab ? ' focused' : ''); d.dataset.tab = t.i;
+    d.style.width = (dims.w || 330) + 'px'; d.style.height = (dims.h || 350) + 'px';
+    const directVideo = /\.(mp4|webm|ogv)(?:[?#]|$)/i.test(t.u);
+    const fetched = t.fp > 0 && !fetchFail.get(t.i);
+    const head = el('div'); head.className = 'th';
+    head.append(el('b', label(t)), el('small', new URL(t.u).host + (p ? ' · ' + new Date(p.at).toLocaleDateString() : fetched ? ' · fetched preview' : ' · saved link')));
+    const mode = isLive(t) ? (directVideo ? 'video' : 'iframe') : (p && p.shot ? 'img' : fetched ? 'remote' : 'placeholder');
+    let view = d.querySelector('.tile-view');
+    if (!view || view.dataset.mode !== mode || (mode === 'iframe' && view.dataset.nojs !== String(prefs.noscript !== false))) {
+      const next = el(mode === 'placeholder' ? 'div' : mode === 'remote' ? 'img' : mode); next.className = 'tile-view'; next.dataset.mode = mode;
+      if (mode === 'iframe') {
+        const vi = videoInfo(t.u);
+        next.title = 'Live view of ' + label(t);
+        next.dataset.nojs = String(prefs.noscript !== false);
+        next.setAttribute('sandbox', vi || prefs.noscript === false ? 'allow-scripts allow-same-origin allow-forms allow-popups allow-presentation' : 'allow-same-origin allow-forms');
+        next.referrerPolicy = 'no-referrer'; next.loading = 'lazy'; next.src = vi ? vi.embed : t.u; next.allowFullscreen = true;
+      } else if (mode === 'video') { next.controls = true; next.playsInline = true; next.src = t.u; next.preload = 'metadata'; next.autoplay = prefs.autoplay; next.muted = prefs.autoplay; next.dataset.auto = String(prefs.autoplay); }
+      else if (mode === 'remote') {
+        next.alt = 'Fetched preview of ' + label(t);
+        next.referrerPolicy = 'no-referrer'; next.loading = 'lazy';
+        next.onerror = () => { fetchFail.set(t.i, true); render(); if (!capturing.get(t.i)) { capturing.set(t.i, 1); captureSeal(t).finally(() => capturing.delete(t.i)); } };
+        next.onload = () => { fetchFail.delete(t.i); };
+        next.dataset.rs = '1'; next.src = remoteSrc(t.u);
+      }
+      else if (mode === 'placeholder') { next.classList.add('placeholder'); next.append(el('strong', new URL(t.u).hostname.replace(/^www\./, '')), el('small', p ? 'Preview unavailable — use Live view or Open' : fetched ? 'Preview service unreachable — Refresh or Live view' : 'Live view, Open, or Fetch preview')); }
+      if (view) view.replaceWith(next); else d.append(next);
+      view = next;
+    }
+    if (mode === 'img' && p && view.dataset.at !== String(p.at)) { view.src = 'data:image/jpeg;base64,' + p.shot; view.alt = 'Captured preview of ' + label(t); view.dataset.at = String(p.at); }
+    if (mode === 'video' && view.dataset.auto !== String(prefs.autoplay)) { view.dataset.auto = String(prefs.autoplay); view.autoplay = prefs.autoplay; view.muted = prefs.autoplay; const pr = prefs.autoplay ? view.play?.() : null; pr?.catch?.(() => {}); if (!prefs.autoplay) { try { view.pause(); } catch {} } }
+    const oldHead = d.querySelector('.th'); if (oldHead) oldHead.replaceWith(head); else d.prepend(head);
+    d.querySelectorAll('.tb,.tile-note').forEach(e => e.remove());
+    const bar = el('div'); bar.className = 'tb';
+    const open = el('a', 'Open ↗', () => record(t)); open.href = t.u; open.target = '_blank'; open.rel = 'noopener noreferrer';
+    bar.append(open,
+      el('button', 'Download video', () => downloadMedia(t)),
+      el('button', isLive(t) ? 'Still view' : 'Live view', () => { modes.set(t.i, !isLive(t)); render(); }),
+      el('button', 'Full size', () => { selected = t.i; change(() => { prefs.tabs = true; }); }),
+      el('button', 'Reload', () => { const v = d.querySelector('.tile-view'); if (v?.tagName === 'IFRAME') v.src = t.u; else if (v?.tagName === 'VIDEO') v.load(); else if (v?.dataset.mode === 'remote') refreshRemote(t); }),
+      el('button', t.fp ? 'Refresh preview' : 'Fetch preview', () => {
+        const first = !t.fp;
+        change(() => { t.fp = 1; });
+        if (capturing.get(t.i)) return;
+        capturing.set(t.i, 1);
+        tell(first ? 'Fetching a preview snapshot via a public screenshot service — the site address is shared with that service. The image will be sealed into this vault when it arrives.' : 'Refreshing the preview snapshot…');
+        captureSeal(t).finally(() => capturing.delete(t.i));
+      }),
+      el('button', captureArm.get(t.i) ? 'Pick tab & seal' : 'Capture screen', () => captureScreenStep(t)),
+      el('button', 'Upload preview', () => { uploadTarget = t; $('preview-file').click(); }),
+      el('button', 'Link', () => copyText(baseLink() + '~t' + t.i)),
+      el('button', 'Resize', () => { change(() => { t.w = (t.w || 330) < 450 ? 650 : 330; t.h = t.w === 650 ? 500 : 350; sizes[t.i] = { w: t.w, h: t.h }; }); }),
+      el('button', 'Edit', async () => { const v = await askText('Tab title', t.t || label(t)); if (v !== null) change(() => { t.t = v.slice(0, 200); }); }),
+      el('button', 'Remove', () => { change(() => cur().t.splice(cur().t.indexOf(t), 1)); if (!st.s.some(s => s.t.some(x => x.i === t.i))) api('/t/' + t.i, { method: 'DELETE' }).catch(() => {}); delete pv[t.i]; delete sealed[t.i]; }));
+    d.append(bar);
+    const full = el('a', t.u); full.className = 'tile-url'; full.href = t.u; full.target = '_blank'; full.rel = 'noopener noreferrer'; d.append(full);
+    [...bar.querySelectorAll('button')].find(b => /^(Still|Live) view$/.test(b.textContent))?.setAttribute('aria-pressed', String(isLive(t)));
+    if (mode === 'iframe') {
+      const vi = videoInfo(t.u);
+      const note = el('div', vi ? 'Embedded ' + vi.site + ' player — the video plays right here. Use Open for the site itself.' : prefs.noscript === false ? 'Site not showing? It may block embedding — use Open.' : 'Scripts are blocked in this preview (the “Live view blocks JS” switch). Sites that need JavaScript appear empty here — flip the switch off or use Open.');
+      note.className = 'tile-note'; d.append(note);
+    }
+    if (errors[t.i]) { const e2 = el('div', errors[t.i]); e2.className = 'tile-note error'; d.append(e2); }
+    const also = st.s.filter((s, i) => i !== st.a && s.t.some(x => new URL(x.u).hostname === new URL(t.u).hostname));
+    if (also.length) { const note = el('div', 'Same site in '); note.className = 'tile-note'; also.forEach(s => { const a = el('a', s.n); a.href = baseLink() + '~s.' + s.i; note.append(a, ' '); }); d.append(note); }
+    return d;
+  };
+  function renderHistory() {
+    $('history-count').textContent = '(' + st.h.length + ')';
+    $('hist').replaceChildren(...st.h.map(x => {
+      const li = el('li'), a = el('a', x.t || new URL(x.u).hostname);
+      a.href = x.u; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      li.append(a, el('small', new Date(x.at).toLocaleString())); return li;
+    }));
+  }
+  function render() {
+    $('session-title').textContent = cur().n;
+    $('sum').textContent = cur().t.length + ' tabs here · ' + st.s.length + ' sessions · ' + st.s.reduce((n, s) => n + s.t.length, 0) + ' tabs in your vault';
+    $('sessions').replaceChildren(...st.s.map((s, i) => {
+      const b = el('button', '', () => { $('search').value = ''; change(() => { st.a = i; }); });
+      b.append(el('span', s.n), el('small', s.t.length));
+      b.classList.toggle('active', i === st.a); b.setAttribute('aria-current', i === st.a ? 'page' : 'false');
+      return b;
+    }));
+    const query = $('search').value.toLowerCase().trim();
+    const tabs = cur().t.filter(t => (label(t) + ' ' + t.u).toLowerCase().includes(query));
+    const valid = new Set(st.s.flatMap(s => s.t.map(t => t.i)));
+    for (const [k2, node] of nodes) if (!valid.has(k2)) { node.remove(); nodes.delete(k2); }
+    $('tiles').querySelector('.empty')?.remove();
+    if (!tabs.some(t => t.i === selected)) selected = tabs[0]?.i || '';
+    const visible = new Set(tabs.map(t => t.i));
+    for (const [k2, node] of nodes) node.hidden = !visible.has(k2) || (prefs.tabs && k2 !== selected);
+    for (const t of tabs) { const node = tile(t); node.hidden = prefs.tabs && t.i !== selected; if (!node.isConnected) $('tiles').append(node); }
+    $('tiles').classList.toggle('tabbed', prefs.tabs);
+    document.body.classList.toggle('focus-mode', prefs.tabs);
+    document.body.classList.toggle('has-tabs', cur().t.length > 0);
+    $('grid-mode').setAttribute('aria-pressed', String(!prefs.tabs)); $('tabs-mode').setAttribute('aria-pressed', String(prefs.tabs));
+    $('tabstrip').hidden = !prefs.tabs;
+    $('tabstrip').replaceChildren(...tabs.map(t => {
+      const b = el('button', label(t), () => { selected = t.i; render(); });
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(t.i === selected));
+      b.onkeydown = e => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+        e.preventDefault();
+        const i = tabs.findIndex(x => x.i === selected);
+        selected = tabs[e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length].i;
+        render(); $('tabstrip').querySelector('[aria-selected=true]').focus();
+      };
+      b.tabIndex = t.i === selected ? 0 : -1; return b;
+    }));
+    if (!tabs.length) { const e2 = el('div'); e2.className = 'empty'; e2.append(el('strong', query ? 'No matching tabs.' : 'A little room for your next find.'), el('span', query ? 'Try another title or site address.' : 'Paste a few links above to start this session.')); $('tiles').append(e2); }
+    renderHistory();
+  }
+  let resizing = null;
+  $('tiles').addEventListener('pointerdown', e => {
+    const node = e.target.closest('.tile'); if (!node || prefs.tabs) return;
+    const rect = node.getBoundingClientRect();
+    if (e.clientX > rect.right - 24 && e.clientY > rect.bottom - 24) resizing = node;
+  });
+  window.addEventListener('pointerup', () => {
+    if (!resizing) return;
+    const t = cur().t.find(t2 => t2.i === resizing.dataset.tab), rect = resizing.getBoundingClientRect();
+    if (t) { t.w = Math.round(rect.width); t.h = Math.round(rect.height); sizes[t.i] = { w: t.w, h: t.h }; save(); }
+    resizing = null;
+  });
+  $('short').textContent = framed() ? '?v=' + id + '#…' : location.host + location.pathname + '?v=' + id + '#…';
+  $('search').oninput = render;
+  $('new').onclick = async () => { if (st.s.length >= 100) return tell('A vault supports up to 100 sessions.', true); const n = await askText('New session'); if (n?.trim()) change(() => { st.s.push({ i: rid(6), n: n.trim().slice(0, 80), t: [] }); st.a = st.s.length - 1; $('search').value = ''; }); };
+  $('ren').onclick = async () => { const n = await askText('Rename session', cur().n); if (n?.trim()) change(() => { cur().n = n.trim().slice(0, 80); }); };
+  $('del').onclick = async () => { const a = await askText('Delete this session?', '', 'Type DELETE to remove this session and its links.'); if (a === 'DELETE') change(() => { st.s.splice(st.a, 1); if (!st.s.length) st.s.push({ i: 'initial', n: 'Session 1', t: [] }); st.a = Math.min(st.a, st.s.length - 1); }); };
+  $('copy').onclick = async () => { if (await flush()) await copyText(baseLink()); else tell('Save failed. Retry before sharing.', true); };
+  $('copy-key').onclick = async () => {
+    try { await navigator.clipboard.writeText(k); tell('Vault key copied. It unlocks this vault and its backups — saved sessions ask for it when opened.'); }
+    catch { await askText('Your vault key', k, 'Select the key and copy it by hand. Anyone who has it can open this vault.'); }
+  };
+  $('session-link').onclick = async () => { if (await flush()) await copyText(baseLink() + '~s.' + cur().i); };
+  $('add').onclick = () => {
+    const parsed = parseUrls($('ta').value), urls = parsed.filter(u => !cur().t.some(t => t.u === u));
+    if (!urls.length) return tell(parsed.length ? 'These links are already in this session.' : 'Paste valid http:// or https:// links first.', true);
+    $('ta').value = ''; tell(urls.length + (urls.length === 1 ? ' tab added.' : ' tabs added.'));
+    change(() => cur().t.push(...urls.map(u => ({ i: rid(6), u, t: '' }))));
+    autoFetchMissing();
+  };
+  $('links').onclick = () => {
+    const body = cur().t.map((t, i) => (i + 1) + '. ' + (t.t ? t.t + ' — ' : '') + t.u).join('\n');
+    download(cur().n + '\n' + body + '\n', 'links-' + id + '-' + cur().n.replace(/[^\w-]+/g, '_') + '.txt', 'text/plain');
+  };
+  $('preview-file').onchange = async e => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    const t = uploadTarget; uploadTarget = null;
+    if (!f || !t) return;
+    try {
+      tell('Sealing your screenshot into this vault…');
+      let src;
+      try { src = await createImageBitmap(f); }
+      catch {
+        src = await new Promise((res, rej) => { const img = new Image(); const u = URL.createObjectURL(f); img.onload = () => res(img); img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('bad image')); }; img.src = u; });
+      }
+      const w = src.width || src.videoWidth, h = src.height || src.videoHeight;
+      if (!w || !h) throw new Error('bad image');
+      const dataUrl = fitShot(src, w, h);
+      src.close?.();
+      await sealShot(t, dataUrl, 'Your screenshot was sealed into this vault — it now survives reload, backup, and restore like any other preview.');
+    } catch { tell('Could not read that image — use a JPG, PNG, or WebP screenshot.', true); }
+  };
+  $('clr').onclick = async () => { const a = await askText('Clear private history?', '', 'Type CLEAR to remove this history.'); if (a === 'CLEAR') change(() => { st.h = []; }); };
+  $('backup').onclick = async () => {
+    const btn = $('backup'); btn.disabled = true;
+    const skipped = [], previews = {};
+    tell('Collecting your encrypted backup…');
+    for (const t of st.s.flatMap(s => s.t)) {
+      if (previews[t.i]) continue;
+      try {
+        if (sealed[t.i]) { previews[t.i] = sealed[t.i]; continue; }
+        const r = await api('/t/' + t.i);
+        if (!r.ok) { skipped.push(t); continue; }
+        const blob = (await r.json()).blob;
+        if (!blob) { skipped.push(t); continue; }
+        previews[t.i] = sealed[t.i] = blob;
+      } catch { skipped.push(t); }
+    }
+    try {
+      const blob = await pack(st, K.vp);
+      const stamp = new Date().toISOString().slice(0, 10);
+      download({ format: 'stillroom-backup-v1', created: new Date().toISOString(), vault: id, blob, previews }, 'stillroom-' + id + '-' + stamp + '.json');
+      tell(skipped.length
+        ? 'Backup downloaded. ' + skipped.length + ' preview(s) could not be included, so those tabs will come back as plain links.'
+        : 'Encrypted backup downloaded (' + Object.keys(previews).length + ' preview(s) included). Keep the vault link: its key is required to restore this file.');
+    } catch (e) { tell(e.message || 'Backup failed. Try again.', true); }
+    finally { btn.disabled = false; }
+  };
+  render();
+  if (migrated) { setStatus('Saving…'); timer = setTimeout(flush, 650); }
+  (async () => {
+    for (const t of st.s.flatMap(s => s.t)) { try { await loadPreview(t); } catch { errors[t.i] = 'Preview could not be loaded.'; } }
+    render();
+    autoFetchMissing();
+  })();
+}
+async function unlockVault(id, target = '') {
+  for (;;) {
+    const key = await askText('Open vault ' + id, '', 'Type the key this vault was saved with — the 22-character code after # in its link. A saved session stays locked until its key is entered.', true);
+    if (key === null) { $('home-status').textContent = 'Vault ' + id + ' stayed locked. Open it again to enter its key.'; return; }
+    const k = key.trim();
+    if (!/^[\w-]{22}$/.test(k)) { $('home-status').textContent = 'A vault key is 22 letters, numbers, dashes or underscores. Check the link the vault came from.'; continue; }
+    $('home').hidden = true; $('busy').hidden = false;
+    try { await app(id, k, target, true); return; }
+    catch (e) {
+      $('busy').hidden = true; $('home').hidden = false;
+      if (e?.fatal) { $('home-status').textContent = e.message; return; }
+      $('home-status').textContent = e?.wrongKey ? 'That key does not open vault ' + id + '. Check it and try again — the key is case-sensitive.' : (e?.message || 'Could not open this vault.');
+    }
+  }
+}
+{
+  const q = new URLSearchParams(location.search);
+  const id = q.get('v') || '';
+  const [key, target = ''] = location.hash.slice(1).split('~');
+  if (/^[\w-]{8}$/.test(id) && /^[\w-]{22}$/.test(key || '')) app(id, key, target);
+  else {
+    $('busy').hidden = true; $('home').hidden = false;
+    homeList();
+    if (/^[\w-]{8}$/.test(id)) unlockVault(id, target);
+    else if (id) $('home-status').textContent = 'This vault link is incomplete. Opening a saved session below will ask for its key instead.';
+    else if (idList().length) $('home-status').textContent = 'Pick a saved session below — it asks for its key before opening. A .json backup can also be dropped anywhere on this page to restore it.';
+  }
+}
+
+// --- Advanced debug console ---
+(function(){
+  const panel = document.createElement('div');
+  panel.id = 'dbg-console';
+  panel.style.cssText = 'position:fixed;bottom:8px;right:8px;width:360px;max-height:40vh;overflow:auto;background:#0d130f;color:#d5e7a1;border:1px solid #3b453e;border-radius:8px;padding:8px;font:12px monospace;z-index:9999;display:none;';
+  const hdr = document.createElement('div');
+  hdr.textContent = 'Debug console (Ctrl+Shift+D to toggle)';
+  hdr.style.cssText = 'font-weight:bold;margin-bottom:6px;';
+  panel.appendChild(hdr);
+  const logBox = document.createElement('pre');
+  logBox.style.cssText = 'margin:0;white-space:pre-wrap;word-break:break-word;';
+  panel.appendChild(logBox);
+  document.body.appendChild(panel);
+  const log = (level, args) => {
+    const line = '['+level+'] '+Array.from(args).map(a=>{try{return typeof a==='object'?JSON.stringify(a):String(a);}catch{return String(a);}}).join(' ');
+    logBox.textContent += line+'\n';
+    logBox.scrollTop = logBox.scrollHeight;
+  };
+  const copyBtn = document.createElement('button');
+  copyBtn.textContent = 'Copy log';
+  copyBtn.style.cssText = 'margin-bottom:6px;padding:4px 8px;';
+  copyBtn.onclick = async () => {
+    try { await navigator.clipboard.writeText(logBox.textContent); copyBtn.textContent='Copied'; setTimeout(()=>copyBtn.textContent='Copy log',1200); } catch { log('warn',['Clipboard unavailable']); }
+  };
+  panel.insertBefore(copyBtn, logBox);
+  const show = ()=>{ panel.style.display='block'; };
+  ['log','warn','error','info'].forEach(l=>{ const o=console[l].bind(console); console[l]=(...a)=>{o(...a); log(l,a); if(l==='error') show();};});
+  window.addEventListener('error', e=>{log('error', [e.message, e.filename+':'+e.lineno]); show();});
+  window.addEventListener('unhandledrejection', e=>{log('error', ['Unhandled rejection', e.reason]); show();});
+  const toggle = ()=>{ panel.style.display = panel.style.display==='none'?'block':'none'; if(panel.style.display==='block'){ log('info',['localStorage keys:', Object.keys(localStorage).length, 'bytes~', JSON.stringify(localStorage).length]); } };
+  document.addEventListener('keydown', e=>{ if(e.ctrlKey && e.shiftKey && e.key.toLowerCase()==='d'){ e.preventDefault(); toggle(); } });
+})();
+</script>
+</body></html>
