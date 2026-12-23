@@ -190,7 +190,7 @@ export const videoInfo = u => {
 export const remoteSrc = u => videoInfo(u)?.thumb || mshots(u);
 const arr = x => (Array.isArray(x) ? x : []);
 export const clean = st => {
-  const s = arr(st?.s).slice(0, 100).map(x => ({ ...(typeof x?.i === 'string' && /^[\w-]{1,16}$/.test(x.i) && { i: x.i }), n: String(x?.n ?? 'Session').slice(0, 80), t: arr(x?.t).map(t => ({ ...(typeof t?.i === 'string' && /^[\w-]{1,16}$/.test(t.i) && { i: t.i }), u: web(t?.u), t: String(t?.t ?? '').slice(0, 200), w: Math.min(1600, Math.max(245, Number(t?.w) || 330)), h: Math.min(1200, Math.max(270, Number(t?.h) || 350)), fp: t?.fp === 1 || (Number(t?.fp) > 1 && Number(t?.fp) <= 4102444800000) ? Math.trunc(Number(t?.fp)) : 0 })).filter(t => t.u) })));
+  const s = arr(st?.s).slice(0, 100).map(x => ({ ...(typeof x?.i === 'string' && /^[\w-]{1,16}$/.test(x.i) && { i: x.i }), n: String(x?.n ?? 'Session').slice(0, 80), t: arr(x?.t).map(t => ({ ...(typeof t?.i === 'string' && /^[\w-]{1,16}$/.test(t.i) && { i: t.i }), u: web(t?.u), t: String(t?.t ?? '').slice(0, 200), w: Math.min(1600, Math.max(245, Number(t?.w) || 330)), h: Math.min(1200, Math.max(270, Number(t?.h) || 350)), fp: t?.fp === 1 || (Number(t?.fp) > 1 && Number(t?.fp) <= 4102444800000) ? Math.trunc(Number(t?.fp)) : 0 })).filter(t => t.u) }));
   if (!s.length) s.push({ i: 'initial', n: 'Session 1', t: [] });
   const h = arr(st?.h).slice(0, 200).map(x => ({ u: web(x?.u), t: String(x?.t ?? '').slice(0, 200), at: Number(x?.at) || 0 })).filter(x => x.u);
   return { v: 1, prefs: { live: st?.prefs?.live === true, autoplay: st?.prefs?.autoplay === true, tabs: st?.prefs?.tabs === true, fetch: st?.prefs?.fetch !== false, noscript: st?.prefs?.noscript !== false }, a: Math.min(Math.max(Math.trunc(Number(st?.a)) || 0, 0), s.length - 1), s, h };
@@ -634,7 +634,8 @@ async function app(id, k, target, reask = false) {
     const text = String(html).slice(0, 3000000).replace(/\\u002[fF]/g, '/').replace(/\\\//g, '/');
     const meta = text.match(/<meta[^>]+(?:property|name)=["'](?:og:video(?::secure_url)?|twitter:player:stream)["'][^>]*>/i);
     if (meta) { const c = meta[0].match(/content=["']([^"']+)["']/i); if (c) push(c[1]); }
-    for (const m of text.matchAll(/https?:\/\/[^\s"'<>()[\]]+?\.(?:mp4|webm|mov|mkv|m4v)(?:\?[^\s"'<>()[\]]*)?/gi)) push(m[0]);
+    for (const m of text.matchAll(/https?:\/\/[^\s"'<>()[\]]+?\.(?:mp4|webm|mov|mkv|m4v|flv)(?:\?[^\s"'<>()[\]]*)?/gi)) push(m[0]);
+    for (const m of text.matchAll(/["']((?:https?:\/\/|\/\/|\/)[^"'\s<>]*?\.(?:mp4|webm|mov|mkv|m4v|flv)(?:\?[^"'\s<>]*)?)["']/gi)) push(m[1]);
     const rank = u => /2160|1080|4k|full/i.test(u) ? 0 : /720|hd/i.test(u) ? 1 : /480|360|sd/i.test(u) ? 2 : 3;
     return out.sort((a, b) => rank(a) - rank(b)).slice(0, 8);
   };
