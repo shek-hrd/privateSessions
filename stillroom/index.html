@@ -76,6 +76,8 @@ h2 { font: 400 36px Georgia, serif; letter-spacing: -.03em; margin: 12px 0; }
 .tb button[aria-pressed="true"] { color: var(--accent); border-color: #829365; }
 .tile-note { padding: 4px 14px 12px; font-size: 11px; color: var(--muted); line-height: 1.6; }
 .tile-note.error { color: var(--error); }
+.tile-url { display: block; padding: 9px 14px 12px; font-size: 11px; line-height: 1.55; color: var(--muted); word-break: break-all; text-decoration: none; border-top: 1px solid var(--line); }
+.tile-url:hover { color: var(--accent); }
 .empty { width: 100%; border: 1px dashed var(--line); padding: 45px 25px; text-align: center; color: var(--muted); border-radius: 8px; }
 .empty strong { display: block; font: 27px Georgia, serif; color: var(--ink); margin-bottom: 12px; }
 details { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 32px; }
@@ -148,11 +150,11 @@ body.dropping #drop-hint { display: flex; }
 <div id="message" class="notice" role="status" hidden></div>
 <div class="tools"><input id="search" type="search" aria-label="Search current session" placeholder="Find a title or site in this session…"><button id="ren">Rename session</button><button id="session-link">Copy session link</button><button id="links">Download links</button><button id="del">Delete session</button></div>
 <div class="composer"><label for="ta">ADD TO THIS SESSION</label><textarea id="ta" rows="2" placeholder="Paste links here, one per line…"></textarea><div class="actions"><small>Only web links are added. Duplicates stay out.</small><button id="add" class="primary">Add tabs</button></div></div>
-<div class="workspace-controls" aria-label="Workspace controls"><div class="segmented" aria-label="Layout"><button id="grid-mode" aria-pressed="true">Tiles</button><button id="tabs-mode" aria-pressed="false">Full-size tabs</button></div><label class="switch"><input type="checkbox" id="auto-fetch">Auto-fetch previews</label><label class="switch"><input type="checkbox" id="auto-live">Auto live view</label><label class="switch"><input type="checkbox" id="autoplay">Autoplay videos</label><small id="view-hint">Auto-fetch seals a still for every tab without one; Live view loads the real page. Autoplay starts direct video files muted — browsers block unmuted autoplay.</small></div>
+<div class="workspace-controls" aria-label="Workspace controls"><div class="segmented" aria-label="Layout"><button id="grid-mode" aria-pressed="true">Tiles</button><button id="tabs-mode" aria-pressed="false">Full-size tabs</button></div><label class="switch"><input type="checkbox" id="auto-fetch">Auto-fetch previews</label><label class="switch"><input type="checkbox" id="auto-live">Auto live view</label><label class="switch"><input type="checkbox" id="autoplay">Autoplay videos</label><label class="switch"><input type="checkbox" id="nojs" checked>Live view blocks JS</label><small id="view-hint">Auto-fetch seals a still for every tab without one; Live view loads the real page, and known video sites load their own player. “Live view blocks JS” strips scripts from every other site’s live preview. Autoplay starts direct video files muted — browsers block unmuted autoplay.</small></div>
 <div id="tabstrip" class="tabstrip" role="tablist" aria-label="Saved tabs" hidden></div>
 <div class="section-title"><span class="eyebrow">Saved tabs</span><small>Drag a tile corner to resize</small></div>
 <div id="tiles"></div>
-<p class="help">This build runs entirely in your browser, so nothing is captured remotely except the previews you ask for. Auto-fetch previews (on by default) seals a still snapshot for every tab that has none yet — from a public screenshot service (WordPress mShots, with thum.io as fallback; the site address is shared with that service, nothing else is) — and the image is sealed into the encrypted vault, so it survives reload, backup, and restore. Turn the switch off to go back to per-tile fetching with the Fetch preview button. Screenshot services visit sites as fresh guests, so a cookie, age, or consent popup that the site shows to new visitors will appear in that still. To seal a preview without the popup, use Capture screen: the site opens in a real tab, you dismiss the popup there the way you always do, then pick that tab in the browser's share dialog and the clean frame is sealed. Upload preview seals a screenshot you took yourself instead. Live view loads the original site in an iframe, and many sites block that — Open always works. Your browser and the source site may still require a tap.</p>
+<p class="help">This build runs entirely in your browser, so nothing is captured remotely except the previews you ask for. Auto-fetch previews (on by default) seals a still snapshot for every tab that has none yet — video pages (YouTube, Vimeo, Dailymotion, and tube sites) get their real thumbnail and title straight from the video service’s own image server, every other site goes to a public screenshot service (WordPress mShots, with thum.io as fallback; the site address is shared with that service, nothing else is) — and the image is sealed into the encrypted vault, so it survives reload, backup, and restore. Turn the switch off to go back to per-tile fetching with the Fetch preview button. Screenshot services visit sites as fresh guests, so a cookie, age, or consent popup that the site shows to new visitors will appear in that still. To seal a preview without the popup, use Capture screen: on a desktop browser the site opens in a real tab, you dismiss the popup there the way you always do, then pick that tab in the browser's share dialog and the clean frame is sealed; on phones, where tab sharing is unavailable, Capture screen opens the site for an ordinary screenshot (usually Power + Volume Down) and Upload preview seals it. Upload preview seals a screenshot you took yourself at any time. Live view loads the original site in an iframe: known video sites load their own embedded player so the video plays right in the tile, and every other site is previewed with JavaScript blocked by default (the “Live view blocks JS” switch) so pages stay inert — flip the switch off for sites that need scripts, and note many sites block embedding entirely; Open always works. Download video streams the file when the link points at one, retries through public relays when the site blocks the browser, and when the link opens a web page it scans that page for direct media links and downloads those instead. Every tile shows its full link under the toolbar, so long addresses are never cut off.</p>
 <details><summary>Private history <span id="history-count"></span></summary><div class="history-tools"><button id="clr">Clear history</button></div><ul id="hist"></ul><p class="help">Only links opened through this vault appear here.</p></details>
 </main></div>
 <input id="restore-file" type="file" accept="application/json,.json">
@@ -161,17 +163,37 @@ body.dropping #drop-hint { display: flex; }
 <dialog id="input-dialog"><form method="dialog"><h2 id="dialog-title"></h2><p id="dialog-description" class="muted"></p><input id="dialog-input" autocomplete="off"><div class="actions"><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="primary">Continue</button></div></form></dialog>
 <script type="module">
 /*CODEC*/
-export const blank = () => ({ v: 1, prefs: { live: false, autoplay: false, tabs: false, fetch: true }, a: 0, s: [{ i: 'initial', n: 'Session 1', t: [] }], h: [] });
+export const blank = () => ({ v: 1, prefs: { live: false, autoplay: false, tabs: false, fetch: true, noscript: true }, a: 0, s: [{ i: 'initial', n: 'Session 1', t: [] }], h: [] });
 const web = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } };
 export const parseUrls = text => [...new Set(String(text).split(/\s+/).map(web).filter(Boolean))];
 export const mshots = u => 'https://s0.wp.com/mshots/v1/' + encodeURIComponent(u) + '?w=800&h=500';
 export const thumio = u => 'https://image.thum.io/get/width/800/crop/500/noanimate/' + u;
+export const videoInfo = u => {
+  let x; try { x = new URL(u); } catch { return null; }
+  const h = x.hostname.replace(/^www\.|^m\./i, '').toLowerCase(), p = x.pathname;
+  let m;
+  if (h === 'youtu.be' && (m = p.match(/^\/([\w-]{6,20})/))) return { site: 'YouTube', thumb: 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg', embed: 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0' };
+  if (h === 'youtube.com' || h === 'youtube-nocookie.com' || h === 'music.youtube.com') {
+    const id = p === '/watch' ? x.searchParams.get('v') : (m = p.match(/^\/(?:shorts|embed|live|v)\/([\w-]{6,20})/)) ? m[1] : null;
+    if (id && /^[\w-]{6,20}$/.test(id)) return { site: 'YouTube', thumb: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg', embed: 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0' };
+  }
+  if ((h === 'vimeo.com' || h === 'player.vimeo.com') && (m = p.match(/^\/(\d{6,12})/))) return { site: 'Vimeo', embed: 'https://player.vimeo.com/video/' + m[1] };
+  if (h === 'dailymotion.com' && (m = p.match(/^\/video\/([\w-]{6,20})/))) return { site: 'Dailymotion', embed: 'https://www.dailymotion.com/embed/video/' + m[1] };
+  if (h === 'dai.ly' && (m = p.match(/^\/([\w-]{6,20})/))) return { site: 'Dailymotion', embed: 'https://www.dailymotion.com/embed/video/' + m[1] };
+  if (h === 'pornhub.com' || h.endsWith('.pornhub.com')) { const k2 = x.searchParams.get('viewkey'); if (k2) return { site: 'Pornhub', embed: 'https://www.pornhub.com/embed/' + k2 }; }
+  if ((h === 'xvideos.com' || h.endsWith('.xvideos.com')) && (m = p.match(/^\/video(\d{5,12})/))) return { site: 'Xvideos', embed: 'https://www.xvideos.com/embedframe/' + m[1] };
+  if ((h === 'xhamster.com' || h.endsWith('.xhamster.com')) && ((m = p.match(/^\/videos\/[^/]+?-(\d{4,12})(?:\/|$)/)) || (m = p.match(/^\/embed\/(\d{4,12})/)))) return { site: 'xHamster', embed: 'https://xhamster.com/embed/' + m[1] };
+  if ((h === 'redtube.com' || h.endsWith('.redtube.com')) && (m = p.match(/^\/(\d{4,12})/))) return { site: 'Redtube', embed: 'https://embed.redtube.com/?id=' + m[1] };
+  if ((h === 'spankbang.com' || h.endsWith('.spankbang.com')) && (m = p.match(/^\/([\w-]{3,12})\/video\//))) return { site: 'SpankBang', embed: 'https://spankbang.com/' + m[1] + '/embed/' };
+  return null;
+};
+export const remoteSrc = u => videoInfo(u)?.thumb || mshots(u);
 const arr = x => (Array.isArray(x) ? x : []);
 export const clean = st => {
   const s = arr(st?.s).slice(0, 100).map(x => ({ ...(typeof x?.i === 'string' && /^[\w-]{1,16}$/.test(x.i) && { i: x.i }), n: String(x?.n ?? 'Session').slice(0, 80), t: arr(x?.t).map(t => ({ ...(typeof t?.i === 'string' && /^[\w-]{1,16}$/.test(t.i) && { i: t.i }), u: web(t?.u), t: String(t?.t ?? '').slice(0, 200), w: Math.min(1600, Math.max(245, Number(t?.w) || 330)), h: Math.min(1200, Math.max(270, Number(t?.h) || 350)), fp: t?.fp === 1 || (Number(t?.fp) > 1 && Number(t?.fp) <= 4102444800000) ? Math.trunc(Number(t?.fp)) : 0 })).filter(t => t.u) }));
   if (!s.length) s.push({ i: 'initial', n: 'Session 1', t: [] });
   const h = arr(st?.h).slice(0, 200).map(x => ({ u: web(x?.u), t: String(x?.t ?? '').slice(0, 200), at: Number(x?.at) || 0 })).filter(x => x.u);
-  return { v: 1, prefs: { live: st?.prefs?.live === true, autoplay: st?.prefs?.autoplay === true, tabs: st?.prefs?.tabs === true, fetch: st?.prefs?.fetch !== false }, a: Math.min(Math.max(Math.trunc(Number(st?.a)) || 0, 0), s.length - 1), s, h };
+  return { v: 1, prefs: { live: st?.prefs?.live === true, autoplay: st?.prefs?.autoplay === true, tabs: st?.prefs?.tabs === true, fetch: st?.prefs?.fetch !== false, noscript: st?.prefs?.noscript !== false }, a: Math.min(Math.max(Math.trunc(Number(st?.a)) || 0, 0), s.length - 1), s, h };
 };
 const enc = b => { let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const dec = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -393,6 +415,8 @@ async function app(id, k, target, reask = false) {
   $('auto-fetch').onchange = () => { const on = $('auto-fetch').checked; change(() => { prefs.fetch = on; }); if (on) autoFetchMissing(); };
   $('auto-live').onchange = () => { modes.clear(); change(() => { prefs.live = $('auto-live').checked; }); };
   $('autoplay').onchange = () => change(() => { prefs.autoplay = $('autoplay').checked; });
+  $('nojs').checked = prefs.noscript !== false;
+  $('nojs').onchange = () => change(() => { prefs.noscript = $('nojs').checked; });
   $('grid-mode').onclick = () => change(() => { prefs.tabs = false; });
   $('tabs-mode').onclick = () => change(() => { prefs.tabs = true; });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('input-dialog').open && prefs.tabs) change(() => { prefs.tabs = false; }); });
@@ -435,10 +459,40 @@ async function app(id, k, target, reask = false) {
     const v = nodes.get(t.i)?.querySelector('.tile-view');
     if (v?.dataset.mode !== 'remote') return;
     const n = Number(v.dataset.rc || 0) + 1; v.dataset.rc = String(n);
-    try { await fetch(mshots(t.u), { cache: 'reload' }); } catch {}
-    if (v?.dataset.mode === 'remote') v.src = mshots(t.u) + '&r=' + n;
+    const src = remoteSrc(t.u);
+    try { await fetch(src, { cache: 'reload' }); } catch {}
+    if (v?.dataset.mode === 'remote') v.src = src + (src.includes('?') ? '&' : '?') + 'r=' + n;
+  };
+  const thumbRound = async t => {
+    const vi = videoInfo(t.u);
+    if (!vi) return false;
+    const cands = []; let title = '';
+    try {
+      const r = await fetch('https://noembed.com/embed?url=' + encodeURIComponent(t.u), { cache: 'no-store' });
+      if (r.ok) { const j = await r.json().catch(() => null); if (j?.title) title = String(j.title).slice(0, 200); if (j?.thumbnail_url) cands.push(String(j.thumbnail_url)); }
+    } catch {}
+    if (vi.thumb) cands.push(vi.thumb);
+    for (const c of cands) {
+      for (const u2 of [c, 'https://wsrv.nl/?url=' + encodeURIComponent(c) + '&w=800&h=500&fit=cover&output=jpg', 'https://api.allorigins.win/raw?url=' + encodeURIComponent(c)]) {
+        try {
+          const r = await fetch(u2, { cache: 'no-store' });
+          if (!r.ok) continue;
+          const b = await r.blob();
+          if (!/^image\/(jpeg|png|webp)$/.test(b.type) || b.size < 1500) continue;
+          const shot = await blobToShot(b);
+          const data = { shot, at: Date.now(), ...(title && { title }) };
+          const blob = await sealTab(data, K.sk);
+          await api('/t/' + t.i, { method: 'PUT', body: JSON.stringify({ blob }) });
+          sealed[t.i] = blob; pv[t.i] = data;
+          fetchFail.delete(t.i); render();
+          return true;
+        } catch {}
+      }
+    }
+    return false;
   };
   const captureSeal = async (t, quiet = false) => {
+    if (await thumbRound(t)) { if (!quiet) tell('Video thumbnail captured and sealed into this vault.'); return true; }
     for (let round = 0; round < providers(t.u).length; round++) {
       const url = providers(t.u)[round];
       try { await fetch(url, { cache: 'reload' }); } catch {}
@@ -524,7 +578,11 @@ async function app(id, k, target, reask = false) {
     finally { try { stream.getTracks().forEach(tr => tr.stop()); } catch {} }
   };
   const captureScreenStep = t => {
-    if (!navigator.mediaDevices?.getDisplayMedia) { tell('Screen capture is not available in this browser — use Upload preview instead, or Open the site and take a screenshot yourself.', true); return; }
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      window.open(t.u, '_blank', 'noopener');
+      tell('This browser cannot share a tab with the page — that needs a desktop browser — so screen capture cannot run here. The site just opened in a new tab: take an ordinary screenshot of the frame you want (usually Power + Volume Down on phones), come back, and press Upload preview here to seal it. Fetch preview is the fully automatic alternative.', true);
+      return;
+    }
     if (!captureArm.get(t.i)) {
       captureArm.set(t.i, true); render();
       window.open(t.u, '_blank', 'noopener');
@@ -562,23 +620,58 @@ async function app(id, k, target, reask = false) {
     }
     return new Blob(chunks, { type: res.headers.get('content-type') || 'application/octet-stream' });
   };
+  const relayUrls = u => ['https://api.allorigins.win/raw?url=' + encodeURIComponent(u), 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u), 'https://corsproxy.io/?url=' + encodeURIComponent(u)];
+  const extractMediaUrls = (html, base) => {
+    const out = [], seen = new Set();
+    const push = u => {
+      try {
+        const x = new URL(String(u).trim().replace(/&amp;/g, '&'), base);
+        if (!/^https?:$/.test(x.protocol)) return;
+        if (!/\.(mp4|webm|mov|mkv|m4v|flv)(?=$|[?#])/i.test(x.pathname)) return;
+        if (!seen.has(x.href)) { seen.add(x.href); out.push(x.href); }
+      } catch {}
+    };
+    const text = String(html).slice(0, 3000000).replace(/\\u002[fF]/g, '/').replace(/\\\//g, '/');
+    const meta = text.match(/<meta[^>]+(?:property|name)=["'](?:og:video(?::secure_url)?|twitter:player:stream)["'][^>]*>/i);
+    if (meta) { const c = meta[0].match(/content=["']([^"']+)["']/i); if (c) push(c[1]); }
+    for (const m of text.matchAll(/https?:\/\/[^\s"'<>()[\]]+?\.(?:mp4|webm|mov|mkv|m4v|flv)(?:\?[^\s"'<>()[\]]*)?/gi)) push(m[0]);
+    for (const m of text.matchAll(/["']((?:https?:\/\/|\/\/|\/)[^"'\s<>]*?\.(?:mp4|webm|mov|mkv|m4v|flv)(?:\?[^"'\s<>]*)?)["']/gi)) push(m[1]);
+    const rank = u => /2160|1080|4k|full/i.test(u) ? 0 : /720|hd/i.test(u) ? 1 : /480|360|sd/i.test(u) ? 2 : 3;
+    return out.sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+  };
   const downloadMedia = async t => {
     tell('Checking the link and downloading…');
-    const relays = ['https://corsproxy.io/?url=' + encodeURIComponent(t.u), 'https://api.allorigins.win/raw?url=' + encodeURIComponent(t.u)];
-    let page = false;
-    for (let i = 0; i <= relays.length; i++) {
-      const url = i === 0 ? t.u : relays[i - 1];
+    const isPage = b => b.size < 1024 || /text\/html|application\/xhtml|text\/plain|application\/json|application\/xml/i.test(b.type);
+    let pageHtml = null, saved = null;
+    for (const url of [t.u, ...relayUrls(t.u)]) {
       try {
-        const blob = await fetchVideo(url, (got, total) => tell('Downloading the video' + (i ? ' through a relay' : '') + '… ' + bytesLabel(got) + (total ? ' of ' + bytesLabel(total) : '')));
-        if (blob.size < 1024 || /text\/html|application\/json|text\/plain/i.test(blob.type)) { page = true; throw new Error('not a media file'); }
-        saveBlob(blob, nameFromUrl(t.u, blob.type));
-        tell('Video downloaded — ' + bytesLabel(blob.size) + (i ? ' (through a relay)' : '') + '. It is in your Downloads folder.');
-        return;
+        const blob = await fetchVideo(url, (got, total) => tell('Downloading the video' + (url === t.u ? '' : ' through a relay') + '… ' + bytesLabel(got) + (total ? ' of ' + bytesLabel(total) : '')));
+        if (isPage(blob)) { if (/text\/html|application\/xhtml/i.test(blob.type)) pageHtml = blob; }
+        else { saved = { blob, url }; break; }
       } catch {}
     }
-    if (page) { tell('This link opens a web page, not a video or audio file, so there is nothing to save from it directly. The Download video button saves links that point straight at a media file (for example one ending in .mp4 or .webm) — open the page, play the video, then add its direct file link here and download that.', true); return; }
-    tell('The site blocked direct download and the relays failed, so the video is opening in a new tab instead — right-click it (or long-press on mobile) and choose “Save video as…”.', true);
-    window.open(t.u, '_blank', 'noopener');
+    if (!saved && pageHtml) {
+      const found = extractMediaUrls(await pageHtml.text(), t.u);
+      for (const cand of found) {
+        for (const url of [cand, ...relayUrls(cand)]) {
+          try {
+            const blob = await fetchVideo(url, (got, total) => tell('Downloading the video found in the page' + (url === cand ? '' : ' through a relay') + '… ' + bytesLabel(got) + (total ? ' of ' + bytesLabel(total) : '')));
+            if (isPage(blob)) break;
+            saved = { blob, url, cand }; break;
+          } catch {}
+        }
+        if (saved) break;
+      }
+      if (!saved && found.length) {
+        tell('The video links inside that page were found, but every download attempt was refused, so the video is opening in a new tab instead — play it there and long-press (or right-click) the video, then choose “Save video as…”.', true);
+        window.open(t.u, '_blank', 'noopener');
+        return;
+      }
+      if (!saved) { tell('This link opens a web page, not a video or audio file, and no direct media link could be found inside it. The Download video button saves links that point straight at a media file (for example one ending in .mp4 or .webm) — open the page, play the video, then add its direct file link here and download that.', true); return; }
+    }
+    if (!saved) { tell('The site blocked direct download and the relays failed, so the video is opening in a new tab instead — right-click it (or long-press on mobile) and choose “Save video as…”.', true); window.open(t.u, '_blank', 'noopener'); return; }
+    saveBlob(saved.blob, nameFromUrl(saved.cand || t.u, saved.blob.type));
+    tell('Video downloaded — ' + bytesLabel(saved.blob.size) + (saved.cand ? ' (link found inside the page)' : saved.url === t.u ? '' : ' (through a relay)') + '. It is in your Downloads folder.');
   };
   const tile = t => {
     const p = pv[t.i], d = nodes.get(t.i) || el('article'), dims = sizes[t.i] || t;
@@ -591,19 +684,21 @@ async function app(id, k, target, reask = false) {
     head.append(el('b', label(t)), el('small', new URL(t.u).host + (p ? ' · ' + new Date(p.at).toLocaleDateString() : fetched ? ' · fetched preview' : ' · saved link')));
     const mode = isLive(t) ? (directVideo ? 'video' : 'iframe') : (p && p.shot ? 'img' : fetched ? 'remote' : 'placeholder');
     let view = d.querySelector('.tile-view');
-    if (!view || view.dataset.mode !== mode) {
+    if (!view || view.dataset.mode !== mode || (mode === 'iframe' && view.dataset.nojs !== String(prefs.noscript !== false))) {
       const next = el(mode === 'placeholder' ? 'div' : mode === 'remote' ? 'img' : mode); next.className = 'tile-view'; next.dataset.mode = mode;
       if (mode === 'iframe') {
+        const vi = videoInfo(t.u);
         next.title = 'Live view of ' + label(t);
-        next.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-presentation');
-        next.referrerPolicy = 'no-referrer'; next.loading = 'lazy'; next.src = t.u; next.allowFullscreen = true;
+        next.dataset.nojs = String(prefs.noscript !== false);
+        next.setAttribute('sandbox', vi || prefs.noscript === false ? 'allow-scripts allow-same-origin allow-forms allow-popups allow-presentation' : 'allow-same-origin allow-forms');
+        next.referrerPolicy = 'no-referrer'; next.loading = 'lazy'; next.src = vi ? vi.embed : t.u; next.allowFullscreen = true;
       } else if (mode === 'video') { next.controls = true; next.playsInline = true; next.src = t.u; next.preload = 'metadata'; next.autoplay = prefs.autoplay; next.muted = prefs.autoplay; next.dataset.auto = String(prefs.autoplay); }
       else if (mode === 'remote') {
         next.alt = 'Fetched preview of ' + label(t);
         next.referrerPolicy = 'no-referrer'; next.loading = 'lazy';
         next.onerror = () => { fetchFail.set(t.i, true); render(); if (!capturing.get(t.i)) { capturing.set(t.i, 1); captureSeal(t).finally(() => capturing.delete(t.i)); } };
         next.onload = () => { fetchFail.delete(t.i); };
-        next.dataset.rs = '1'; next.src = mshots(t.u);
+        next.dataset.rs = '1'; next.src = remoteSrc(t.u);
       }
       else if (mode === 'placeholder') { next.classList.add('placeholder'); next.append(el('strong', new URL(t.u).hostname.replace(/^www\./, '')), el('small', p ? 'Preview unavailable — use Live view or Open' : fetched ? 'Preview service unreachable — Refresh or Live view' : 'Live view, Open, or Fetch preview')); }
       if (view) view.replaceWith(next); else d.append(next);
@@ -635,8 +730,13 @@ async function app(id, k, target, reask = false) {
       el('button', 'Edit', async () => { const v = await askText('Tab title', t.t || label(t)); if (v !== null) change(() => { t.t = v.slice(0, 200); }); }),
       el('button', 'Remove', () => { change(() => cur().t.splice(cur().t.indexOf(t), 1)); if (!st.s.some(s => s.t.some(x => x.i === t.i))) api('/t/' + t.i, { method: 'DELETE' }).catch(() => {}); delete pv[t.i]; delete sealed[t.i]; }));
     d.append(bar);
+    const full = el('a', t.u); full.className = 'tile-url'; full.href = t.u; full.target = '_blank'; full.rel = 'noopener noreferrer'; d.append(full);
     [...bar.querySelectorAll('button')].find(b => /^(Still|Live) view$/.test(b.textContent))?.setAttribute('aria-pressed', String(isLive(t)));
-    if (mode === 'iframe') { const note = el('div', 'Site not showing? It may block embedding. Use Open.'); note.className = 'tile-note'; d.append(note); }
+    if (mode === 'iframe') {
+      const vi = videoInfo(t.u);
+      const note = el('div', vi ? 'Embedded ' + vi.site + ' player — the video plays right here. Use Open for the site itself.' : prefs.noscript === false ? 'Site not showing? It may block embedding — use Open.' : 'Scripts are blocked in this preview (the “Live view blocks JS” switch). Sites that need JavaScript appear empty here — flip the switch off or use Open.');
+      note.className = 'tile-note'; d.append(note);
+    }
     if (errors[t.i]) { const e2 = el('div', errors[t.i]); e2.className = 'tile-note error'; d.append(e2); }
     const also = st.s.filter((s, i) => i !== st.a && s.t.some(x => new URL(x.u).hostname === new URL(t.u).hostname));
     if (also.length) { const note = el('div', 'Same site in '); note.className = 'tile-note'; also.forEach(s => { const a = el('a', s.n); a.href = baseLink() + '~s.' + s.i; note.append(a, ' '); }); d.append(note); }
