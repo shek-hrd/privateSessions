@@ -707,7 +707,7 @@ async function app(id, k, target, reask = false) {
     if (mode === 'img' && p && view.dataset.at !== String(p.at)) { view.src = 'data:image/jpeg;base64,' + p.shot; view.alt = 'Captured preview of ' + label(t); view.dataset.at = String(p.at); }
     if (mode === 'video' && view.dataset.auto !== String(prefs.autoplay)) { view.dataset.auto = String(prefs.autoplay); view.autoplay = prefs.autoplay; view.muted = prefs.autoplay; const pr = prefs.autoplay ? view.play?.() : null; pr?.catch?.(() => {}); if (!prefs.autoplay) { try { view.pause(); } catch {} } }
     const oldHead = d.querySelector('.th'); if (oldHead) oldHead.replaceWith(head); else d.prepend(head);
-    d.querySelectorAll('.tb,.tile-note').forEach(e => e.remove());
+    d.querySelectorAll('.tb,.tile-note,.tile-url').forEach(e => e.remove());
     const bar = el('div'); bar.className = 'tb';
     const open = el('a', 'Open ↗', () => record(t)); open.href = t.u; open.target = '_blank'; open.rel = 'noopener noreferrer';
     bar.append(open,
