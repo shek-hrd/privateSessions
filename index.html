@@ -566,7 +566,7 @@ async function app(id, k, target, reask = false) {
   const captureFromScreen = async t => {
     let stream;
     try {
-      stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser' }, selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude', systemAudio: 'none' })
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser' }, selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude', systemAudio: 'none' });
     } catch { return tell('Screen capture was cancelled — nothing was sealed.'); }
     tell('Grabbing a frame from the shared tab…');
     try {
