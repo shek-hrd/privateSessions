@@ -566,7 +566,7 @@ async function app(id, k, target, reask = false) {
   const captureFromScreen = async t => {
     let stream;
     try {
-      stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser' }, selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude', systemAudio: 'none' });
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser' }, selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude', systemAudio: 'none' })
     } catch { return tell('Screen capture was cancelled — nothing was sealed.'); }
     tell('Grabbing a frame from the shared tab…');
     try {
@@ -936,4 +936,6 @@ async function unlockVault(id, target = '') {
   document.addEventListener('keydown', e=>{ if(e.ctrlKey && e.shiftKey && e.key.toLowerCase()==='d'){ e.preventDefault(); toggle(); } });
 })();
 </script>
+<!-- donationRibbon: smart, self-minimizing support ribbon (pinned to commit; switch to @main once CDN cache refreshes) -->
+<script src="https://cdn.jsdelivr.net/gh/shek-hrd/donationRibbon@2a054bd873bc1bf5ffc8e20d3b922cafe6a20465/donation-ribbon.js" defer></script>
 </body></html>
